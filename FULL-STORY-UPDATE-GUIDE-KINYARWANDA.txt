@@ -1,0 +1,28 @@
+REALDOCS FULL STORY EDITOR UPDATE
+
+This update adds a Full story / Article content field to the Admin story form
+and displays that full text when a visitor opens a story.
+
+IMPORTANT: Run the database migration before publishing stories with full text.
+
+1. Open Supabase Dashboard > your REALDOCS project > SQL Editor.
+2. Open supabase/add-story-content.sql from this ZIP.
+3. Copy the complete SQL into a new Supabase query and click Run.
+4. Confirm Supabase reports Success.
+5. In VS Code, extract this ZIP into a NEW folder (or replace the old project
+   files after making a backup).
+6. Open the project folder in VS Code.
+7. Run: npm install
+8. Run: npm run dev
+9. Open http://localhost:5173/admin
+10. In Add a new story, use:
+    - Story title: the headline
+    - Description / Short summary: a short homepage summary
+    - Full story / Article content: the complete article
+    - Thumbnail image URL or Upload image from computer: the image
+11. Click Publish story.
+
+Existing stories remain intact. Their new content field will initially be empty.
+When editing an existing story, you can add its full article content and update it.
+
+The migration only adds a column; it does not delete or overwrite existing data.

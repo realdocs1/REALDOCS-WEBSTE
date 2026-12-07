@@ -1,0 +1,22 @@
+REALDOCS — GUKORA CUSTOMERS NA SOCIAL FOLLOWERS
+
+Iyi update yongeramo tabs ebyiri muri Admin Dashboard:
+1. Customers: ibarura abakiriya bafunguye konti, amazina, email, itariki biyandikishirije, n'umubare w'inkuru babitse.
+2. Social followers: kubika no kureba umubare w'abakurikira konti za TikTok, Instagram, Facebook, X na YouTube, hamwe n'amateka y'imibare.
+
+UKO BIKORWA MURI SUPABASE
+1. Fungura Supabase Dashboard y'umushinga wa REALDOCS.
+2. Jya kuri SQL Editor.
+3. Niba utarigeze ukoresha customer-accounts.sql, banza ufungure dosiye supabase/customer-accounts.sql, uyikoporore muri SQL Editor, ukande Run.
+4. Hanyuma fungura supabase/admin-audience-dashboard.sql, uyikoporore muri SQL Editor, ukande Run.
+5. Refresh website, winjire kuri /admin ukoresheje konti ya Admin isanzwe.
+6. Muri Admin Dashboard uzabona Customers na Social followers.
+
+UMWITONDERO KU BAKURIKIRA (FOLLOWERS)
+Imibare y'abakurikira ibikwa nk'amateka (snapshot). Admin agomba kureba umubare kuri buri rubuga akawandika muri Social followers. Ntabwo iyi update yinjira muri konti za TikTok/Instagram/Facebook/X/YouTube cyangwa ngo ibashe kubona imibare yazo mu buryo bwikora. Automatic sync isaba API credentials n'uburenganzira bwemewe na buri rubuga.
+
+UMUTEKANO
+- Customers ni abantu basanzwe biyandikishije kuri REALDOCS.
+- Social followers ni imibare y'abakurikira konti za REALDOCS ku mbuga nkoranyambaga.
+- Ibi byombi ntibihindura umuntu Admin. Admin aguma kugenwa gusa na admin_users.
+- SQL nshya iha Admin wemerewe gusa uburenganzira bwo kureba customer directory no gucunga follower records.

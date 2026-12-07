@@ -1,0 +1,114 @@
+REALDOCS — URUTONDE RWA NYUMA MBERE YO KUJYA ONLINE
+Iyi ni checklist y'ibikorwa. [DONE] bisobanura ko byagenzuwe koko, si uko byanditse muri code gusa.
+
+A. CODE N'IMIKORERE
+[ ] Kuri mudasobwa yawe, fungura Terminal muri folder ya REALDOCS ukoreshe:
+    npm install
+    npm run build
+    Build igomba kurangira nta error. Niba yanze, ntukore Deploy; ohereza error yose.
+[ ] Fungura npm run dev, gerageza Home, /privacy, /terms, /admin n'urupapuro rutabaho (urugero /ntabwo-ruriho).
+[ ] Gerageza ko 404 page igaragara kandi Home button isubiza kuri /.
+[ ] Gerageza internet yazimye/igarutse; reba ubutumwa bw'amakosa.
+[ ] Gerageza Search, category filters, story/video modal, Share na WhatsApp.
+[ ] Reba links zose, YouTube, Instagram na Facebook. Ntugasige links z'ibipimo cyangwa iz'impimbano.
+[ ] Gerageza kuri telefoni nto, tablet na mudasobwa; reba menu, amafoto n'ibice bitarenga screen.
+[ ] Reba accessibility: keyboard navigation, labels za forms, contrast, alt text y'amafoto.
+
+B. ADMIN LOGIN — NTUGASHYIRE PASSWORD MURI CODE
+[ ] Muri Supabase > Authentication > Users, hagomba kuba account ya Admin imwe gusa.
+[ ] Confirm email ya Admin. Status igomba kuba confirmed.
+[ ] Muri public.admin_users hagomba kuba row imwe gusa, kandi user_id ihuye na UUID ya Admin.
+[ ] Kuri /admin, andika email ya Admin muri Email field, n'ijambo ry'ibanga wakoze muri Supabase muri Password field.
+[ ] Login idakora? Reba: email yanditse neza; password nyayo; email confirmed; user_id iri muri admin_users; Supabase URL/key muri .env; internet.
+[ ] Gerageza Sign out. Nyuma yo gusohoka, /admin igomba kongera gusaba login.
+[ ] Gerageza account isanzwe itari muri admin_users: igomba kubona Access denied, ntigere kuri dashboard.
+[ ] Ntukore signup page rusange. Ntushyire email/password cyangwa secret key muri GitHub/code.
+[ ] Shyiraho MFA kuri Admin niba iboneka kandi uyigerageze.
+[ ] Gerageza password reset/email flow mbere yo gutangaza. Niba reset email itagera, reba SMTP/email settings muri Supabase.
+
+C. SUPABASE SECURITY / RLS
+[ ] Muri Supabase SQL Editor, genzura ko schema.sql yose yakoreshejwe nta SQL error.
+[ ] RLS igomba kuba ENABLED kuri admin_users, posts, site_settings na storage.objects.
+[ ] Umushyitsi (anon) ashobora gusoma posts na public site_settings gusa.
+[ ] Umuntu utari Admin ntashobora INSERT/UPDATE/DELETE posts.
+[ ] Umuntu utari Admin ntashobora guhindura site_settings.
+[ ] Umuntu utari Admin ntashobora upload/update/delete media muri bucket realdocs-media.
+[ ] Admin wenyine ni we ushobora gukora ibyo bikorwa.
+[ ] Reba Supabase Auth rate limits / CAPTCHA / abuse protection muri Dashboard. Ntukishingikirize kuri frontend; rate limiting nyayo igomba kuba kuri Auth/server side.
+[ ] Ntukigere ushyira sb_secret_* cyangwa service_role key muri VITE_ variables, browser cyangwa GitHub.
+
+D. .ENV — AMAKURU UZUZUZA
+Kora file yitwa .env muri root folder (aho package.json iri). Kopi .env.example uyishyiremo, hanyuma wuzuze:
+VITE_SUPABASE_URL=https://fpczezclypbiphgxrkja.supabase.co
+VITE_SUPABASE_ANON_KEY=SHYIRAMO_SUPABASE_PUBLISHABLE_KEY_YAWE
+VITE_GA_MEASUREMENT_ID=SHYIRAMO_GA4_ID_ITANGIRA_NA_G-
+Icyitonderwa: VITE_SUPABASE_ANON_KEY ni izina rya variable rikoreshwa na code; value yayo igomba kuba publishable key (sb_publishable_...). Ntukoreshe sb_secret cyangwa service_role.
+[ ] .env iri muri .gitignore kandi ntiyoherejwe kuri GitHub.
+[ ] Nyuma yo guhindura .env, ongera utangize npm run dev.
+
+E. EMAIL N'UBURYO BWO KUGARURA KONTI
+[ ] Muri Supabase Authentication > URL Configuration, Site URL na Redirect URLs bigomba kuba domain nyayo.
+[ ] Gerageza confirmation email na password reset email; reba spam folder.
+[ ] Ku rubuga nyarwo, tegura SMTP provider niba default email service itizewe/ifite limits.
+[ ] Ntukoreshe email address y'impimbano. Admin email ni iyo winjije muri Supabase Auth.
+
+F. ANALYTICS / PRIVACY / LEGAL
+[ ] Kora GA4 Property ya REALDOCS na Web stream ukoresheje domain nyayo; Measurement ID itangira na G-.
+[ ] Shyira VITE_GA_MEASUREMENT_ID muri Vercel Environment Variables (Production, Preview niba bikenewe).
+[ ] Gerageza Reject: Google Analytics ntigomba kwikorera. Gerageza Accept: analytics ishobora gutangira.
+[ ] Gerageza Cookie settings ko ushobora guhindura icyemezo.
+[ ] Soma Privacy Policy na Terms; hindura ibice bitajyanye n'uko REALDOCS ikora koko.
+[ ] Menyesha neza niba analytics, YouTube embeds, email/WhatsApp n'abandi bafatanyabikorwa bakira amakuru.
+
+G. MEDIA / CONTENT / SPEED
+[ ] Koresha amafoto/video ufitiye uburenganzira cyangwa uruhushya.
+[ ] Reba ko amafoto yose afite URL ikora, thumbnail nziza kandi file size itaremereye.
+[ ] Compress amafoto (WebP/AVIF aho bishoboka); ntushyire videos nini muri database.
+[ ] Gerageza video embed, loading, empty state na broken image.
+[ ] Reba ko inkuru zose zifite title, category, description, image/video URL by'ukuri.
+
+H. BACKUP / RECOVERY
+[ ] Tegura gahunda yo kubika Supabase database backup buri gihe.
+[ ] Bika kopi y'amafoto/media ahantu hizewe hatandukanye na website.
+[ ] Menya uko restore ikorwa; gerageza restore kuri project/test environment mbere yo kwishingikiriza kuri backup.
+[ ] Bika recovery codes za MFA ahantu hizewe. Ntuzishyire muri GitHub cyangwa muri chat.
+
+I. DEPLOYMENT / DOMAIN / SEO
+[ ] Shyira code kuri GitHub; banza urebe ko .env na node_modules bitarimo.
+[ ] Kuri Vercel: Framework Vite, Build Command npm run build, Output Directory dist.
+[ ] Shyira Environment Variables zikenewe muri Vercel: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_GA_MEASUREMENT_ID (GA ID imaze kuboneka).
+[ ] Deploy nyuma gusa yuko npm run build yatsinze.
+[ ] Huza custom domain niba uyifite; reba HTTPS/SSL ikora.
+[ ] Muri Supabase Auth URL Configuration, shyiramo domain nyayo na redirect URL: https://DOMAIN-YAWE/** (simbuza DOMAIN-YAWE).
+[ ] Kora sitemap.xml irimo domain nyayo, yohereze muri Google Search Console.
+[ ] Verify ownership muri Search Console ukoresheje DNS TXT ya domain provider.
+[ ] Reba robots.txt. Disallow /admin ifasha search engines gusa; ntabwo ari security. Supabase Auth + RLS ni byo birinda Admin.
+[ ] Nyuma ya deployment, gerageza website kuri domain nyayo, /admin, /privacy, /terms, 404, HTTPS, images, forms na mobile.
+
+J. FINAL APPROVAL
+[ ] Nta placeholder nka YOUR-DOMAIN, G-XXXXXXXXXX cyangwa example.com isigaye mu settings/code y'urubuga.
+[ ] Build yatsinze kandi security tests zarangiye.
+[ ] Backup/recovery irateguwe.
+[ ] Nyir'urubuga yasomye Privacy Policy/Terms kandi yemeye gutangaza.
+[ ] Ibyo byose bimaze kugenzurwa, ni bwo REALDOCS ishobora gutangazwa.
+
+AMAKURU NYAYO AZAKENERWA KUZUZA (NTUGAHIMBE)
+1. Admin login email: email nyayo wakoze muri Supabase Authentication > Users.
+2. Admin password: uyandika muri login form gusa; ntuyishyire muri code, ZIP, GitHub cyangwa hano muri chat.
+3. Supabase publishable key: Supabase Dashboard > Project Settings > API Keys > Publishable key (sb_publishable_...).
+4. GA4 Measurement ID: Google Analytics > Admin > Data streams > Web stream (G-...).
+5. Domain: domain waguze cyangwa Vercel domain wahawe nyuma ya Deploy.
+6. Social media URLs: URL nyazo za REALDOCS YouTube/Instagram/Facebook.
+
+Icyitonderwa: checklist ivuga ibyo tugomba kugerageza. Nta kintu cyitwa DONE kugeza kigeragejwe koko.
+
+
+K. PASSWORD RESET YA ADMIN — IKOSOYE MURI IYI VERISIYO
+[ ] Supabase Authentication > URL Configuration yemera http://localhost:5173/** mu gihe uri kugerageza kuri mudasobwa.
+[ ] Redirect URL ya production domain nyayo iri muri Supabase.
+[ ] Reset Password email template ikoresha {{ .ConfirmationURL }}.
+[ ] Forgot password? yohereza email kuri Admin email iri muri Supabase.
+[ ] Reset link igaruka kuri /admin, ikerekana Create a new password.
+[ ] Password nshya irabikwa, hanyuma Admin akinjira na yo.
+[ ] Recovery session y'umuntu utari muri admin_users ntiyemererwa guhindura Admin password.
+[ ] Ntihari password, recovery token cyangwa secret key muri code cyangwa GitHub.

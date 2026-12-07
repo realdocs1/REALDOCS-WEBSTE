@@ -1,0 +1,114 @@
+REALDOCS — GUTEGURA NO GUSHYIRA WEBSITE ONLINE (VERCEL)
+
+Mbere yo gutangira:
+- Fungura ZIP, ukuremo folder REALDOCS-SECURE, uyifungure muri VS Code.
+- Ntukohereze .env cyangwa node_modules kuri GitHub.
+- Ntugashyire password, sb_secret_* cyangwa service_role key muri code.
+
+1) KORA .ENV KURI MUDASOBWA
+Muri root folder (hamwe na package.json), kora file yitwa .env.
+Shyiramo ibi, usimbuze placeholder ya publishable key na key yawe nyayo:
+
+VITE_SUPABASE_URL=https://fpczezclypbiphgxrkja.supabase.co
+VITE_SUPABASE_ANON_KEY=sb_publishable_SHYIRAMO_KEY_YAWE
+VITE_GA_MEASUREMENT_ID=G-SHYIRAMO_ID_YAWE
+
+- URL ya Supabase iri hejuru ni iya project ya REALDOCS.
+- VITE_SUPABASE_ANON_KEY ni izina rya variable riri muri code; value igomba kuba publishable key itangirana na sb_publishable_.
+- GA4 ID uyishyiramo nyuma yo gukora Google Analytics. Niba utarayibona, usige value itarimo cyangwa uyireke blank muri .env; ntuhimbe G-ID.
+- Bika file. Reba ko .env iri muri .gitignore.
+
+2) GERAGEZA KURI MUDASOBWA
+Fungura Terminal muri VS Code, uri muri folder irimo package.json, ukore:
+npm install
+npm run build
+npm run dev
+
+Build igomba kurangira nta error. Fungura localhost URL Vite iguhaye.
+Niba build yanze, NTUKOMEZE kuri Deploy. Kopi error yose uyisangize umufasha.
+
+3) GERAGEZA ADMIN LOGIN
+Fungura http://localhost:5173/admin
+- Email: andika email nyayo ya Admin wakoze muri Supabase > Authentication > Users.
+- Password: andika password washyiriyeho uwo Admin muri Supabase.
+- Ntukandike password muri source code, .env, GitHub cyangwa muri iyi guide.
+- Admin agomba kuba Confirmed, kandi UUID ye igomba kuba iri muri public.admin_users.
+- Niba ubonye Invalid login credentials, reba email/password. Niba email not confirmed, Confirm email muri Supabase.
+- Niba ubona Access denied, account yinjiye ntabwo iri muri admin_users.
+- Gerageza kandi ko user utari Admin atinjira muri dashboard.
+
+4) GIT HUB
+- Jya kuri https://github.com/new
+- Kora repository yitwa realdocs (ushobora kuyita irindi zina).
+- Shyiramo project files ziri muri REALDOCS-SECURE.
+- NTUGASHYIREMO .env, node_modules cyangwa build output.
+- Reba .gitignore mbere yo kohereza.
+
+5) VERCEL
+- Jya kuri https://vercel.com/signup, winjire ukoresheje GitHub.
+- Kanda Add New > Project, import repository ya realdocs.
+- Framework Preset: Vite
+- Build Command: npm run build
+- Output Directory: dist
+- Muri Environment Variables shyiramo:
+  Name: VITE_SUPABASE_URL
+  Value: https://fpczezclypbiphgxrkja.supabase.co
+
+  Name: VITE_SUPABASE_ANON_KEY
+  Value: sb_publishable_SHYIRAMO_KEY_YAWE
+
+  Name: VITE_GA_MEASUREMENT_ID
+  Value: G-SHYIRAMO_ID_YAWE
+- Shyiramo variables muri Production, Preview na Development aho bikenewe.
+- Ntushyire sb_secret_* cyangwa service_role key muri Vercel frontend.
+- Kanda Deploy nyuma yuko build yatsinze.
+- Vercel izaguha domain imeze nka https://realdocs-xxxx.vercel.app.
+
+6) SUPABASE AUTH URLS
+Muri Supabase Dashboard > Authentication > URL Configuration:
+- Site URL: https://DOMAIN-YAWE.vercel.app
+- Redirect URLs: https://DOMAIN-YAWE.vercel.app/**
+Simbuza DOMAIN-YAWE na domain nyayo Vercel yaguhaye. Ntukoreshe amagambo y'urugero uko yakabaye.
+Bika impinduka.
+
+7) GOOGLE ANALYTICS 4
+- Jya kuri https://analytics.google.com/
+- Kora Account/Property REALDOCS.
+- Kora Web data stream ukoresheje domain nyayo.
+- Kopi Measurement ID itangira na G-.
+- Shyira muri Vercel Environment Variables nka VITE_GA_MEASUREMENT_ID.
+- Redeploy.
+- Gerageza Reject na Accept kuri cookie banner. Ntukoreshe Analytics ID y'impimbano.
+
+8) GOOGLE SEARCH CONSOLE NA SITEMAP
+- Jya kuri https://search.google.com/search-console
+- Ongeramo domain property, wemeze ownership ukoresheje DNS TXT record.
+- Sitemap igomba kuba irimo domain nyayo. Ntushyiremo URL y'impimbano.
+- Ohereza sitemap muri Search Console.
+
+9) DOMAIN NA HTTPS
+Niba ufite domain yawe, ongera muri Vercel > Project > Settings > Domains.
+Kurikiza DNS records Vercel iguhaye. Tegereza kugeza domain na HTTPS/SSL byemejwe.
+Niba ukoresha Vercel domain gusa, gerageza HTTPS URL yaguhaye.
+
+10) FINAL TEST
+- Fungura domain nyayo kuri telefoni na mudasobwa.
+- Gerageza /admin, login, logout, access denied, /privacy, /terms na page itabaho (404).
+- Gerageza posts, images, video, Search, Share, WhatsApp, social links.
+- Gerageza cookie consent na GA4.
+- Reba Supabase RLS, Auth rate limits, email confirmation/reset na backup.
+- Reba PRE-LAUNCH-CHECKLIST-KINYARWANDA.txt yose.
+
+AMAKURU UZUZUZA AHO HASIGAYE PLACEHOLDER
+DOMAIN-YAWE: domain nyayo Vercel yaguhaye cyangwa custom domain.
+sb_publishable_SHYIRAMO_KEY_YAWE: publishable key ya Supabase (sb_publishable_...).
+G-SHYIRAMO_ID_YAWE: GA4 Measurement ID (G-...).
+ADMIN EMAIL: email yawe nyayo iri muri Supabase Auth Users; uyandika muri login form.
+ADMIN PASSWORD: password yawe nyayo ya Supabase Auth; uyandika muri login form gusa.
+Ntumpe password cyangwa secret key. Ntuzishyire muri code cyangwa GitHub.
+
+ICYITONDERWA CY'UMUTEKANO
+- Publishable key yemerewe muri frontend gusa iyo RLS policies ziteguye kandi zapimwe.
+- robots.txt ntirinda /admin; Supabase Auth na RLS ni byo birinda amakuru.
+- Rate limiting igomba kugenzurwa muri Supabase Auth/server-side; frontend-only limit ishobora kurengwa.
+- Build test n'ibizamini bya RLS bigomba gutsinda mbere yo gutangaza website.

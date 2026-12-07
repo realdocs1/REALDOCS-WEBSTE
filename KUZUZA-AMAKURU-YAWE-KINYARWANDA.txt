@@ -1,0 +1,50 @@
+REALDOCS — AHANTU HASIGAYE IBYO NYIR'URUBUGA AGOMBA KUZUZA
+
+Ntugomba guhindura App.jsx kugira ngo ushyiremo email cyangwa password ya Admin.
+Admin login ikora gutya:
+1. Fungura /admin.
+2. Mu mwanya wa Email, andika email wakoze muri Supabase Authentication > Users.
+3. Mu mwanya wa Password, andika password washyiriyeho uwo Admin.
+4. Kanda Sign in to dashboard.
+
+Urugero rwo kwerekana gusa (NTIRUKORESHE niba atari amakuru yawe):
+Email: admin@example.com
+Password: ijambo-ry-ibanga-wahisemo
+Izi ni sample gusa. Ntuzishyire muri code. Password yawe nyayo ntuyisangize ChatGPT cyangwa undi muntu.
+
+IBINDI BIKENEWE:
+A. Supabase publishable key
+- Supabase Dashboard > Project Settings > API Keys > Publishable key.
+- Kopi key itangirana na sb_publishable_.
+- Muri file .env, ishyire ku murongo:
+  VITE_SUPABASE_ANON_KEY=sb_publishable_KEY_YAWE
+- Ntukoreshe sb_secret_* cyangwa service_role.
+
+B. Google Analytics
+- Kora GA4 Web stream.
+- Kopi Measurement ID itangirana na G-.
+- Shyira kuri:
+  VITE_GA_MEASUREMENT_ID=G-XXXXXXXXXX
+- G-XXXXXXXXXX ni urugero gusa; shyiramo ID nyayo. Niba utarayibona, usige uyu murongo nta value.
+
+C. Domain
+- Nyuma ya Vercel Deploy, kopi domain nyayo Vercel yaguhaye.
+- Muri Supabase Authentication > URL Configuration, shyira domain nyayo kuri Site URL na Redirect URLs.
+- Ntugasige DOMAIN-YAWE cyangwa YOUR-VERCEL-DOMAIN.
+
+D. Social links
+- Fungura src/data.js na Admin > Website settings.
+- Shyiramo YouTube, Instagram na Facebook URL nyazo niba uzikoresha.
+- Ntugasige sample links cyangwa link itari iya REALDOCS.
+
+E. Contact
+- Reba telephone, email na WhatsApp muri website.
+- Hindura gusa niba amakuru yawe nyayo yarahindutse.
+
+IBYO NTUGOMBA KOHEREZA MU CODE/GITHUB/CHAT:
+- Admin password
+- Supabase sb_secret_* key
+- Supabase service_role key
+- MFA recovery codes
+
+Icyitonderwa: Email/password bya Admin ntibishyirwa muri .env cyangwa source code. Ubyandika muri login form gusa. Publishable key na GA4 Measurement ID si password, ariko bigomba gushyirwa ahabigenewe gusa.
