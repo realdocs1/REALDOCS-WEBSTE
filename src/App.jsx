@@ -250,7 +250,8 @@ if (error) {
   setIsAdmin(!!data);
 }
 .select('user_id').eq('user_id',s.user.id).maybeSingle();
-  if(!alive)return;
+ 
+if(!alive)return;
   setAuthLoading(false);
 };
 supabase.auth.getSession().then(({data})=>verify(data.session));
