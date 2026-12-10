@@ -173,13 +173,85 @@ function NotFound(){
 }
 
 function Admin({posts,settings,refresh,saveSettings}){const[session,setSession]=useState(null),[isAdmin,setIsAdmin]=useState(false),[authLoading,setAuthLoading]=useState(true),[recoveryMode,setRecoveryMode]=useState(()=>hasPasswordRecoveryCallback()),[newPassword,setNewPassword]=useState(''),[confirmPassword,setConfirmPassword]=useState(''),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[showPass,setShowPass]=useState(false),[form,setForm]=useState(blank),[editing,setEditing]=useState(null),[tab,setTab]=useState('posts'),[site,setSite]=useState(settings),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[uploading,setUploading]=useState(false),[stats,setStats]=useState({views:0,likes:0,comments:0,commentRows:[]}),[statsLoading,setStatsLoading]=useState(false),[customers,setCustomers]=useState([]),[customersLoading,setCustomersLoading]=useState(false),[followers,setFollowers]=useState([]),[followersLoading,setFollowersLoading]=useState(false),[followerForm,setFollowerForm]=useState({platform:'TikTok',account_name:'',profile_url:'',follower_count:'',notes:''});
-useEffect(()=>{if(!supabase){setAuthLoading(false);return}
+
+useEffect(() => {
+  if (!supabase) {
+    setAuthLoading(false);
+    return;
+  }
+
+  let alive = true;
+
+  const verify = async (s) => {
+    if (!alive) return;
+
+    setSession(s);
+
+    if (!s?.user) {
+      setIsAdmin(false);
+      setAuthLoading(false);
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from('admin_users')
+      .select('user_id')
+      .eq('user_id', s.user.id)
+      .maybeSingle();
+
+    if (!alive) return;
+
+    if (error) {
+      console.error('REALDOCS ADMIN CHECK ERROR:', error);
+      setMessage(`Admin verification error: ${error.message}`);
+      setIsAdmin(false);
+    } else {
+      console.log('REALDOCS ADMIN CHECK:', data);
+      setIsAdmin(!!data);
+    }
+
+    setAuthLoading(false);
+  };
+
+  supabase.auth.getSession().then(({ data }) => {
+    verify(data.session);
+  });
+
+  const { data: l } = supabase.auth.onAuthStateChange((event, s) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      setRecoveryMode(true);
+      setMessage('Create a new administrator password.');
+    }
+
+    queueMicrotask(() => verify(s));
+  });
+
+  return () => {
+    alive = false;
+    l.subscription.unsubscribe();
+  };
+}, []);
 let alive=true;
 const verify=async(s)=>{
   if(!alive)return;
   setSession(s);
   if(!s?.user){setIsAdmin(false);setAuthLoading(false);return}
-  const {data,error}=await supabase.from('admin_users').select('user_id').eq('user_id',s.user.id).maybeSingle();
+  
+const { data, error } = await supabase
+  .from('admin_users')
+  .select('user_id')
+  .eq('user_id', s.user.id)
+  .maybeSingle();
+
+if (error) {
+  console.error('REALDOCS ADMIN CHECK ERROR:', error);
+  setMessage(`Admin verification error: ${error.message}`);
+  setIsAdmin(false);
+} else {
+  console.log('REALDOCS ADMIN CHECK:', data);
+  setIsAdmin(!!data);
+}
+.select('user_id').eq('user_id',s.user.id).maybeSingle();
   if(!alive)return;
   setIsAdmin(!error && !!data);
   setAuthLoading(false);
@@ -306,8 +378,7 @@ if(recoveryMode){
  if(!session?.user||!isAdmin)return <div className="admin-page"><div className="admin-card"><Brand settings={settings}/><h1>Admin verification required</h1><p>This recovery session is not linked to the REALDOCS administrator account. Request a new reset link using the administrator email.</p>{message&&<p className="form-message">{message}</p>}<a className="back-link" href="/admin">← Back to Admin login</a></div></div>;
  return <div className="admin-page"><form className="admin-card" onSubmit={updateAdminPassword}><Brand settings={settings}/><p className="eyebrow">REALDOCS · ADMIN SECURITY</p><h1>Create a new password</h1><p>Choose a new password for your administrator account.</p><label>New password<input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} minLength={8} required autoComplete="new-password"/></label><label>Confirm new password<input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={8} required autoComplete="new-password"/></label><button className="gold-button" disabled={busy}>{busy?'Updating password...':'Save new password'} <Save size={16}/></button>{message&&<p className="form-message">{message}</p>}</form></div>;
 }
-if(!session)return <div className="admin-page"><form className="admin-card" onSubmit={login}><Brand settings={settings}/><p className="eyebrow">PRIVATE ADMIN ACCESS</p><h1>Welcome back.</h1><p>Sign in with the single administrator account created for REALDOCS.</p><label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="username"/></label><label>Password<div className="password-wrap"><input type={showPass?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/><button type="button" onClick={()=>setShowPass(!showPass)}>{showPass?<EyeOff/>:<Eye/>}</button></div></label><button className="gold-button" disabled={busy}>{busy?'Signing in...':'Sign in to dashboard'} <ArrowRight size={16}/></button><button type="button" className="account-switch" disabled={busy} onClick={requestPasswordReset}>Forgot password?</button>{message&&<p className="form-message">{message}</p>}<a className="back-link" href="/">← Return to REALDOCS</a></form></div>;
-if(!isAdmin)return <div className="admin-page"><div className="admin-card"><Brand settings={settings}/><h1>Access denied</h1><p>This account is not the REALDOCS administrator. Only the single account explicitly registered by the project owner can access this dashboard.</p><button className="gold-button" onClick={()=>supabase.auth.signOut()}>Sign out</button></div></div>;
+if(!session)return <div className="admin-page"><form className="admin-card" onSubmit={login}><Brand settings={settings}/><p className="eyebrow">PRIVATE ADMIN ACCESS</p><h1>Welcome back.</h1><p>Sign in with the single administrator account created for REALDOCS.</p><label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="username"/></label><label>Password<div className="password-wrap"><input type={showPass?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/><button type="button" onClick={()=>setShowPass(!showPass)}>{showPass?<EyeOff/>:<Eye/>}</button></div></label><button className="gold-button" disabled={busy}>{busy?'Signing in...':'Sign in to dashboard'} <ArrowRight size={16}/></button><button type="button" className="account-switch" disabled={busy} onClick={requestPasswordReset}>Forgot password?</button>{message&&<p className="form-message">{message}</p>}<a className="back-link" href="/">← Return to REALDOCS</a>{message && <p className="form-message">{message}</p>}
 return <div className="admin-page"><div className="admin-shell"><header className="admin-top"><Brand settings={settings}/><span><LayoutDashboard size={17}/> Admin dashboard</span><button className="outline-button" onClick={()=>supabase.auth.signOut()}><LogOut size={15}/> Sign out</button></header><div className="admin-heading"><div><p className="eyebrow">SINGLE ADMIN CONTROL ROOM</p><h1>Manage REALDOCS</h1><p>Edit your stories and every main website section here.</p></div><span className="admin-count">{posts.length} stories</span></div><div className="admin-tabs"><button className={tab==='posts'?'selected':''} onClick={()=>setTab('posts')}><FileText/> Stories & videos</button><button className={tab==='stats'?'selected':''} onClick={()=>setTab('stats')}><LayoutDashboard/> Statistics</button><button className={tab==='customers'?'selected':''} onClick={()=>setTab('customers')}><Users/> Customers</button><button className={tab==='followers'?'selected':''} onClick={()=>setTab('followers')}><UsersRound/> Social followers</button><button className={tab==='settings'?'selected':''} onClick={()=>setTab('settings')}><Settings/> Website settings</button></div>{tab==='customers'?<section className="stats-section"><div className="stats-heading"><div><h2>Customer directory</h2><p>People who created an account on REALDOCS.</p></div><button className="outline-button" onClick={loadCustomers}><RefreshCw size={15}/> Refresh</button></div><div className="stats-cards"><div className="stats-card"><Users/><strong>{customers.length}</strong><span>Registered customers</span></div><div className="stats-card"><UserRound/><strong>{customers.filter(c=>c.email).length}</strong><span>Accounts with email</span></div></div>{customersLoading?<p>Loading customer accounts...</p>:<div className="customer-directory">{customers.map(c=><article className="customer-row" key={c.user_id}><div className="customer-avatar"><UserRound/></div><div className="customer-details"><strong>{c.full_name||'REALDOCS Customer'}</strong><span>{c.email||'Email unavailable'}</span><small>Joined {dateText(c.created_at)} · {c.saved_count||0} saved stories</small></div><span className="customer-status">Registered</span></article>)}{!customers.length&&<p>No customer accounts found yet. New registrations will appear here after the customer-account SQL setup has been run.</p>}</div>}</section>:tab==='followers'?<section className="stats-section"><div className="stats-heading"><div><h2>Social media followers</h2><p>Keep a dated record of followers for each REALDOCS social account.</p></div><button className="outline-button" onClick={loadFollowers}><RefreshCw size={15}/> Refresh</button></div><div className="social-follower-grid">{['TikTok','Instagram','Facebook','X','YouTube'].map(platform=>{const latest=followers.find(f=>f.platform===platform);return <article className="social-follower-card" key={platform}><span>{platform}</span><strong>{latest?Number(latest.follower_count).toLocaleString():'—'}</strong><small>{latest?`Latest update · ${dateText(latest.captured_at)}`:'No count recorded yet'}</small></article>})}</div><form className="admin-form follower-form" onSubmit={saveFollower}><h3><TrendingUp/> Record follower count</h3><p>Enter the current number shown on the social platform. REALDOCS cannot fetch private platform analytics automatically without each platform's official API access.</p><div className="settings-grid"><label>Platform<select value={followerForm.platform} onChange={e=>setFollowerForm({...followerForm,platform:e.target.value})}>{['TikTok','Instagram','Facebook','X','YouTube'].map(x=><option key={x}>{x}</option>)}</select></label><label>Account name<input value={followerForm.account_name} onChange={e=>setFollowerForm({...followerForm,account_name:e.target.value})} placeholder="@realdocs" required/></label><label>Follower count<input type="number" min="0" step="1" value={followerForm.follower_count} onChange={e=>setFollowerForm({...followerForm,follower_count:e.target.value})} required/></label><label>Profile URL<input type="url" value={followerForm.profile_url} onChange={e=>setFollowerForm({...followerForm,profile_url:e.target.value})} placeholder="https://..."/></label><label className="wide">Notes<input value={followerForm.notes} onChange={e=>setFollowerForm({...followerForm,notes:e.target.value})} placeholder="Optional note"/></label></div><button className="gold-button" disabled={busy}>{busy?'Saving...':'Save follower update'} <Save size={16}/></button>{message&&<p className="form-message">{message}</p>}</form><div className="stats-comments"><h3>Follower history</h3>{followersLoading?<p>Loading follower records...</p>:followers.map(f=><article className="stats-comment follower-history-row" key={f.id}><strong>{f.platform} · {f.account_name}</strong><span>{Number(f.follower_count).toLocaleString()} followers</span>{f.profile_url&&<a href={f.profile_url} target="_blank" rel="noreferrer">Open profile <ExternalLink size={13}/></a>}{f.notes&&<p>{f.notes}</p>}<small>{dateText(f.captured_at)}</small><button className="danger-text" onClick={()=>deleteFollower(f.id)}>Delete record</button></article>)}{!followersLoading&&!followers.length&&<p>No follower records yet. Add the first count above.</p>}</div></section>:tab==='stats'?<section className="stats-section"><div className="stats-heading"><div><h2>Website activity</h2><p>Views, likes, and comments across your website.</p></div><button className="outline-button" onClick={loadStats}>Refresh</button></div>{statsLoading?<p>Loading statistics...</p>:<div className="stats-cards"><div className="stats-card"><Eye/><strong>{stats.views}</strong><span>Views</span></div><div className="stats-card"><span>♥</span><strong>{stats.likes}</strong><span>Likes</span></div><div className="stats-card"><MessageCircle/><strong>{stats.comments}</strong><span>Comments</span></div></div>}<div className="stats-comments"><h3>Recent comments</h3>{stats.commentRows.map(c=><article className="stats-comment" key={c.id}><strong>{c.display_name}</strong><span>{c.posts?.title||'Story'}</span><p>{c.body}</p><small>{dateText(c.created_at)}</small></article>)}{!statsLoading&&!stats.commentRows.length&&<p>No comments available.</p>}</div></section>:tab==='posts'?<div className="admin-grid"><form className="admin-form" onSubmit={savePost}><h2>{editing?'Edit story':'Add a new story'}</h2><label>Story title<input value={form.title} onChange={e=>setForm({...form,title:e.target.value})} required/></label><label>Category<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{cats.filter(c=>c!=='All').map(c=><option key={c}>{c}</option>)}</select></label><label>Description / Short summary<textarea rows="3" value={form.excerpt} onChange={e=>setForm({...form,excerpt:e.target.value})} placeholder="Write a short summary for the homepage..."/></label><label>Full story / Article content<textarea className="full-story-input" rows="12" value={form.content} onChange={e=>setForm({...form,content:e.target.value})} placeholder="Write the complete story here. Use a blank line between paragraphs..." /></label><label>Thumbnail image URL<input value={form.image_url} onChange={e=>setForm({...form,image_url:e.target.value})} placeholder="https://..."/></label><label className="upload-control"><Upload size={16}/>{uploading?'Uploading image...':'Upload image from computer'}<input type="file" accept="image/*" onChange={upload}/></label>{form.image_url&&<img className="image-preview" src={form.image_url} alt="Thumbnail preview"/>}<label>YouTube video URL<input value={form.video_url} onChange={e=>setForm({...form,video_url:e.target.value})} placeholder="https://youtu.be/..."/></label><label className="check-label"><input type="checkbox" checked={form.featured} onChange={e=>setForm({...form,featured:e.target.checked})}/> Feature on homepage</label><button className="gold-button" disabled={busy}>{busy?'Saving...':editing?'Update story':'Publish story'} <Save size={16}/></button>{editing&&<button type="button" className="cancel-button" onClick={()=>{setEditing(null);
 setForm(blank)}}>Cancel editing</button>}{message&&<p className="form-message">{message}</p>}</form><div className="admin-list"><h2>All stories</h2>{posts.map(p=><div className="admin-post" key={p.id}><img src={p.image_url} alt=""/><div><strong>{p.title}</strong><span>{p.category}{p.featured?' · Featured':''}</span></div><button onClick={()=>{setEditing(p.id);
 setForm({title:p.title,category:p.category,excerpt:p.excerpt||'',content:p.content||'',image_url:p.image_url||'',video_url:p.video_url||'',featured:!!p.featured});
