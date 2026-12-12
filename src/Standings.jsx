@@ -2,17 +2,20 @@ import { useEffect, useState } from "react";
 
 const LEAGUES = [
   ["PL", "Premier League"],
-  ["PD", "La Liga"],
+  ["PD", "LaLiga"],
   ["SA", "Serie A"],
   ["BL1", "Bundesliga"],
   ["FL1", "Ligue 1"],
 ];
+
+const card = { background: "#161616", borderRadius: 16, padding: 16, color: "#fff" };
 
 export default function Standings() {
   const [code, setCode] = useState("PL");
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [full, setFull] = useState(false);
 
   useEffect(() => {
     let stop = false;
@@ -31,56 +34,77 @@ export default function Standings() {
     };
   }, [code]);
 
-  const line = "1px solid rgba(128,128,128,.35)";
+  const name = LEAGUES.find(([c]) => c === code)[1];
+  const shown = full ? rows : rows.slice(0, 5);
 
   return (
-    <section style={{ maxWidth: 720, margin: "24px auto 0", padding: 16, fontFamily: "system-ui, sans-serif" }}>
-      <h2>League Table</h2>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "8px 0 12px" }}>
-        {LEAGUES.map(([c, name]) => (
+    <aside style={card}>
+      <h3 style={{ margin: "0 0 12px", fontSize: 17 }}>{name} table</h3>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
+        {LEAGUES.map(([c, n]) => (
           <button
             key={c}
-            onClick={() => setCode(c)}
+            onClick={() => { setCode(c); setFull(false); }}
             style={{
-              padding: "6px 12px",
+              padding: "5px 10px",
               borderRadius: 999,
-              border: line,
+              border: "1px solid #333",
               cursor: "pointer",
+              fontSize: 12,
               background: code === c ? "#c9a24a" : "transparent",
-              color: code === c ? "#111" : "inherit",
+              color: code === c ? "#111" : "#ddd",
               fontWeight: code === c ? 700 : 400,
             }}
           >
-            {name}
+            {n}
           </button>
         ))}
       </div>
-      {loading && <p>Biraje...</p>}
-      {error && <p style={{ color: "#c00" }}>Ntibishobotse kubona urutonde ubu. Tegereza gato.</p>}
+
+      {loading && <p style={{ color: "#aaa" }}>Loading...</p>}
+      {error && <p style={{ color: "#f66" }}>Couldn't load the table right now. Please try again shortly.</p>}
+
       {!loading && !error && (
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
-            <thead>
-              <tr style={{ textAlign: "center", borderBottom: line }}>
-                <th style={{ padding: 6 }}>#</th>
-                <th style={{ textAlign: "left" }}>Team</th>
-                <th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.pos} style={{ textAlign: "center", borderBottom: line }}>
-                  <td style={{ padding: 6 }}>{r.pos}</td>
-                  <td style={{ textAlign: "left" }}>{r.team}</td>
-                  <td>{r.p}</td><td>{r.w}</td><td>{r.d}</td><td>{r.l}</td>
-                  <td>{r.gd}</td>
-                  <td><strong>{r.pts}</strong></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "28px 1fr 34px 38px 38px", gap: 4, color: "#888", fontSize: 12, padding: "0 0 6px 8px" }}>
+            <span>#</span><span>Team</span>
+            <span style={{ textAlign: "center" }}>P</span>
+            <span style={{ textAlign: "center" }}>GD</span>
+            <span style={{ textAlign: "center" }}>PTS</span>
+          </div>
+          {shown.map((r) => (
+            <div
+              key={r.pos}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "28px 1fr 34px 38px 38px",
+                gap: 4,
+                alignItems: "center",
+                padding: "9px 0 9px 8px",
+                borderLeft: r.pos <= 4 ? "3px solid #2f6bff" : "3px solid transparent",
+                fontSize: 14,
+              }}
+            >
+              <span style={{ color: "#aaa" }}>{r.pos}</span>
+              <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                {r.crest && <img src={r.crest} alt="" width="22" height="22" style={{ objectFit: "contain" }} onError={(e) => (e.currentTarget.style.display = "none")} />}
+                <b style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.team}</b>
+              </span>
+              <span style={{ textAlign: "center", color: "#ccc" }}>{r.p}</span>
+              <span style={{ textAlign: "center", color: "#ccc" }}>{r.gd}</span>
+              <b style={{ textAlign: "center" }}>{r.pts}</b>
+            </div>
+          ))}
+          {rows.length > 5 && (
+            <button
+              onClick={() => setFull(!full)}
+              style={{ marginTop: 10, width: "100%", padding: 8, borderRadius: 10, border: "1px solid #333", background: "transparent", color: "#ddd", cursor: "pointer" }}
+            >
+              {full ? "Show less" : "Show full table"}
+            </button>
+          )}
+        </>
       )}
-    </section>
+    </aside>
   );
 }
