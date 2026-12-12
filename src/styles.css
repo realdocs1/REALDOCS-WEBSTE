@@ -122,3 +122,8 @@
   .footer-bottom { flex-direction: column !important; gap: 8px !important; text-align: center; }
   .whatsapp-float { right: 12px !important; bottom: 12px !important; }
 }
+/* ===== Share buttons (added) ===== */
+.share-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0}
+.share-row span{font-weight:700;opacity:.8}
+.share-row a,.share-row button{padding:8px 14px;border-radius:999px;border:1px solid rgba(201,162,74,.6);background:transparent;color:inherit;font:inherit;font-size:14px;text-decoration:none;cursor:pointer}
+.share-row a:hover,.share-row button:hover{background:#c9a24a;color:#111}
