@@ -101,3 +101,24 @@
 
 /* Full article editor and public story content */
 .admin-form .full-story-input{min-height:260px;resize:vertical;line-height:1.65}.story-full-content{margin:24px 0;color:#ddd;line-height:1.9;white-space:normal}.story-full-content p{margin:0 0 18px;color:#ddd!important;line-height:1.9}.story-full-content br{display:block;content:'';margin-top:10px}
+
+/* ===== Mobile fixes (added) ===== */
+@media (max-width: 768px) {
+  .hero { min-height: auto !important; padding-top: 96px !important; padding-bottom: 56px !important; }
+  .hero h1 { font-size: clamp(34px, 10vw, 48px) !important; line-height: 1.05 !important; }
+  .hero-intro { font-size: 16px !important; }
+  .hero-actions { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
+  .hero-actions a { text-align: center; justify-content: center; }
+  .hero-meta { flex-wrap: wrap !important; gap: 10px !important; }
+  .hero-caption { display: none !important; }
+  .page-wrap { padding-left: 16px !important; padding-right: 16px !important; }
+  h2 { font-size: clamp(26px, 7vw, 36px) !important; }
+  .featured-story { grid-template-columns: 1fr !important; }
+  .story-grid { grid-template-columns: 1fr !important; }
+  .topic-cards { grid-template-columns: 1fr !important; }
+  .catalog-top { flex-direction: column !important; align-items: stretch !important; gap: 12px !important; }
+  .search-box { width: 100% !important; }
+  .footer-main { grid-template-columns: 1fr !important; gap: 24px !important; }
+  .footer-bottom { flex-direction: column !important; gap: 8px !important; text-align: center; }
+  .whatsapp-float { right: 12px !important; bottom: 12px !important; }
+}
