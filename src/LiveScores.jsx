@@ -9,44 +9,58 @@ const ORDER = ["Premier League", "Primera Division", "Serie A", "Bundesliga", "L
 const kigaliTime = (utc) =>
   new Date(utc).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kigali" });
 
+const css = `
+.lh-grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.lh-grid{grid-template-columns:minmax(0,2fr) minmax(300px,1fr);align-items:start}}
+
+.ls-row{display:grid;grid-template-columns:52px minmax(0,1fr) 70px minmax(0,1fr) 34px;gap:8px;align-items:center;background:#161616;border-radius:12px;padding:14px 10px;margin-bottom:6px;color:#fff}
+.ls-time{font-size:12px;font-weight:700;text-align:center;color:#999}
+.ls-time.live{color:#ff4d4d}
+.ls-team{display:flex;align-items:center;gap:8px;min-width:0}
+.ls-home{justify-content:flex-end;text-align:right}
+.ls-name{white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+.ls-crest{flex:none;width:26px;height:26px;object-fit:contain}
+.ls-score{text-align:center;font-size:17px;white-space:nowrap}
+.ls-fav{background:none;border:none;cursor:pointer;font-size:20px;color:#666}
+.ls-fav.on{color:#c9a24a}
+
+@media(max-width:640px){
+  .ls-row{grid-template-columns:46px minmax(0,1fr) 54px 30px;grid-template-areas:"time home score fav" "time away score fav";row-gap:10px;padding:12px 8px}
+  .ls-time{grid-area:time}
+  .ls-home{grid-area:home;justify-content:flex-start;text-align:left}
+  .ls-away{grid-area:away}
+  .ls-score{grid-area:score}
+  .ls-fav{grid-area:fav}
+  .ls-home .ls-crest{order:1}
+  .ls-home .ls-name{order:2}
+  .ls-name{font-size:15px}
+}
+`;
+
+function Crest({ src }) {
+  return src ? (
+    <img className="ls-crest" src={src} alt="" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+  ) : (
+    <span className="ls-crest" />
+  );
+}
+
 function Row({ g, fav, onFav }) {
   const live = g.status === "LIVE";
   const left = g.status === "SOON" ? kigaliTime(g.utcDate) : g.status;
-  const crest = (src) =>
-    src ? (
-      <img src={src} alt="" width="26" height="26" style={{ objectFit: "contain" }} onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
-    ) : (
-      <span style={{ width: 26 }} />
-    );
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "52px minmax(0,1fr) 26px 64px 26px minmax(0,1fr) 34px",
-        gap: 8,
-        alignItems: "center",
-        background: "#161616",
-        borderRadius: 12,
-        padding: "14px 10px",
-        marginBottom: 6,
-        color: "#fff",
-      }}
-    >
-      <span style={{ fontSize: 12, fontWeight: 700, color: live ? "#ff4d4d" : "#999", textAlign: "center" }}>
-        {live ? "● LIVE" : left}
-      </span>
-      <span style={{ textAlign: "right", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.home}</span>
-      {crest(g.homeCrest)}
-      <b style={{ textAlign: "center", fontSize: 17, whiteSpace: "nowrap" }}>
-        {g.status === "SOON" ? "–" : `${g.hs} - ${g.as}`}
-      </b>
-      {crest(g.awayCrest)}
-      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g.away}</span>
-      <button
-        onClick={onFav}
-        aria-label="Favourite"
-        style={{ background: "none", border: "none", cursor: "pointer", fontSize: 20, color: fav ? "#c9a24a" : "#666" }}
-      >
+    <div className="ls-row">
+      <span className={live ? "ls-time live" : "ls-time"}>{live ? "● LIVE" : left}</span>
+      <div className="ls-team ls-home">
+        <span className="ls-name">{g.home}</span>
+        <Crest src={g.homeCrest} />
+      </div>
+      <b className="ls-score">{g.status === "SOON" ? "–" : `${g.hs} - ${g.as}`}</b>
+      <div className="ls-team ls-away">
+        <Crest src={g.awayCrest} />
+        <span className="ls-name">{g.away}</span>
+      </div>
+      <button className={fav ? "ls-fav on" : "ls-fav"} onClick={onFav} aria-label="Favourite">
         {fav ? "★" : "☆"}
       </button>
     </div>
@@ -89,10 +103,7 @@ export default function LiveScores() {
 
   return (
     <div style={{ maxWidth: 1100, margin: "0 auto", padding: "16px 0" }}>
-      <style>{`
-        .lh-grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
-        @media(min-width:900px){.lh-grid{grid-template-columns:minmax(0,2fr) minmax(300px,1fr);align-items:start}}
-      `}</style>
+      <style>{css}</style>
       <h2 style={{ margin: "0 0 14px" }}>Today's matches</h2>
       <div className="lh-grid">
         <div>
