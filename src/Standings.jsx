@@ -2,10 +2,14 @@ import { useEffect, useState } from "react";
 
 const LEAGUES = [
   ["PL", "Premier League"],
+  ["ELC", "Championship"],
   ["PD", "LaLiga"],
   ["SA", "Serie A"],
   ["BL1", "Bundesliga"],
   ["FL1", "Ligue 1"],
+  ["DED", "Eredivisie"],
+  ["PPL", "Liga Portugal"],
+  ["CL", "Champions League"],
 ];
 
 const card = { background: "#161616", borderRadius: 16, padding: 16, color: "#fff" };

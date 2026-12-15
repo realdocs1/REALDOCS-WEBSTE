@@ -1,4 +1,4 @@
-const ALLOWED = ["PL", "PD", "SA", "BL1", "FL1"];
+const ALLOWED = ["PL", "ELC", "PD", "SA", "BL1", "FL1", "DED", "PPL", "CL"];
 
 const json = (body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), {

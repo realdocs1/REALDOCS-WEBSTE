@@ -4,7 +4,7 @@ import Standings from "./Standings";
 const SCORES_URL = "/api/scores";
 
 const NAMES = { "Primera Division": "LaLiga", "Primeira Liga": "Liga Portugal" };
-const ORDER = ["Premier League", "Primera Division", "Serie A", "Bundesliga", "Ligue 1", "Championship", "Eredivisie", "Primeira Liga"];
+const ORDER = ["Premier League", "Championship", "Primera Division", "Serie A", "Bundesliga", "Ligue 1", "Eredivisie", "Primeira Liga", "UEFA Champions League"];
 
 const kigaliTime = (utc) =>
   new Date(utc).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Kigali" });
