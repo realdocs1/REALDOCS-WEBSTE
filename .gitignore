@@ -4,3 +4,8 @@ dist
 .DS_Store
 .env.*
 !.env.example
+src/*.backup*
+src/*.jsx.backup*
+src/*.css.backup*
+src/*.js.backup*
+REALDOCS-BACKUP-*/
