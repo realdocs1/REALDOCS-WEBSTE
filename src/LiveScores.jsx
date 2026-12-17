@@ -72,6 +72,7 @@ export default function LiveScores() {
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [favs, setFavs] = useState({});
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     let stop = false;
@@ -96,10 +97,13 @@ export default function LiveScores() {
     };
   }, []);
 
-  const leagues = [...new Set(games.map((g) => g.league))].sort((a, b) => {
-    const ia = ORDER.indexOf(a), ib = ORDER.indexOf(b);
+  const orderedGames = [...games].sort((a, b) => {
+    const ia = ORDER.indexOf(a.league), ib = ORDER.indexOf(b.league);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
   });
+
+  const visibleGames = showAll ? orderedGames : orderedGames.slice(0, 5);
+  const leagues = [...new Set(visibleGames.map((g) => g.league))];
 
   return (
     <div style={{ maxWidth: 1100, margin: "0 auto", padding: "16px 0" }}>
@@ -111,7 +115,7 @@ export default function LiveScores() {
           {error && <p style={{ color: "#f66" }}>Couldn't load scores right now. Please try again shortly.</p>}
           {!loading && !error && games.length === 0 && <p>No matches today.</p>}
           {leagues.map((lg) => {
-            const list = games.filter((g) => g.league === lg);
+            const list = visibleGames.filter((g) => g.league === lg);
             return (
               <div key={lg} style={{ marginBottom: 18 }}>
                 <div style={{ padding: "6px 4px 8px" }}>
@@ -125,7 +129,12 @@ export default function LiveScores() {
               </div>
             );
           })}
-          <small style={{ color: "#888" }}>Times are shown in Kigali time (CAT). Scores update every 30 seconds.</small>
+          {orderedGames.length > 5 && (
+            <button type="button" onClick={() => setShowAll((value) => !value)}
+              style={{display:"block",margin:"16px auto",padding:"11px 28px",borderRadius:8,border:"1px solid #c9a24a",background:"#c9a24a",color:"#111",fontWeight:700,cursor:"pointer"}}>
+              {showAll ? "Show Less" : `Show More (${orderedGames.length - 5} more)`}
+            </button>
+          )}          <small style={{ color: "#888" }}>Times are shown in Kigali time (CAT). Scores update every 30 seconds.</small>
         </div>
         <Standings />
       </div>
