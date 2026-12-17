@@ -14,7 +14,13 @@ export async function onRequestGet(context) {
   if (cached) return cached;
 
   try {
-    const r = await fetch("https://api.football-data.org/v4/matches", {
+    const today = new Date();
+    const dateFrom = today.toISOString().slice(0, 10);
+    const end = new Date(today);
+    end.setUTCDate(end.getUTCDate() + 8);
+    const dateTo = end.toISOString().slice(0, 10);
+
+    const r = await fetch(`https://api.football-data.org/v4/matches?dateFrom=${dateFrom}&dateTo=${dateTo}`, {
       headers: { "X-Auth-Token": token },
     });
     if (!r.ok) return json({ error: `API responded ${r.status}` }, r.status);
