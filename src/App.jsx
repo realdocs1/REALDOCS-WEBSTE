@@ -1,4 +1,4 @@
-import LiveScores from "./LiveScores";
+﻿import LiveScores from "./LiveScores";
 import { useEffect, useMemo, useState } from 'react';
 
 import {
@@ -42,6 +42,7 @@ import {
 } from 'lucide-react';
 
 import { supabase, hasSupabase } from './lib/supabase';
+import StudioStatistics from './StudioStatistics';
 
 import { demoPosts, defaultSettings } from './data';
 
@@ -86,21 +87,21 @@ const [notice,setNotice]=useState('');
 const [busy,setBusy]=useState(false);
 useEffect(()=>{
  if(!post||!supabase)return;
- let visitor=localStorage.getItem('realdocs_visitor_id');
- if(!visitor){visitor=crypto.randomUUID();localStorage.setItem('realdocs_visitor_id',visitor)}
+ let consented=false;try{consented=localStorage.getItem('realdocs-analytics-consent')==='accepted'}catch{}
+ let visitor=null;try{visitor=localStorage.getItem('realdocs_visitor_id')}catch{}
+ if(!visitor&&consented){visitor=crypto.randomUUID();try{localStorage.setItem('realdocs_visitor_id',visitor)}catch{}}
  const viewedKey=`realdocs_viewed_${post.id}`;
- if(!sessionStorage.getItem(viewedKey)){
+ if(consented&&visitor&&!sessionStorage.getItem(viewedKey)){
   supabase.from('post_views').insert({post_id:post.id,visitor_id:visitor}).then(()=>sessionStorage.setItem(viewedKey,'1'));
  }
  const load=async()=>{
   const [{count:views},{count:likes},{data:cs}]=await Promise.all([
-   supabase.from('post_views').select('*',{count:'exact',head:true}).eq('post_id',post.id),
-   supabase.from('post_likes').select('*',{count:'exact',head:true}).eq('post_id',post.id),
+   supabase.from('post_views').select('id',{count:'exact',head:true}).eq('post_id',post.id),
+   supabase.from('post_likes').select('id',{count:'exact',head:true}).eq('post_id',post.id),
    supabase.from('post_comments').select('id,display_name,body,created_at').eq('post_id',post.id).order('created_at',{ascending:false}).limit(100)
   ]);
   setCounts({views:views||0,likes:likes||0});setComments(cs||[]);
-  const {data:myLike}=await supabase.from('post_likes').select('id').eq('post_id',post.id).eq('visitor_id',visitor).maybeSingle();
-  setLiked(!!myLike);
+  if(visitor){const {data:myLike}=await supabase.rpc('has_liked',{p_post:post.id,p_visitor:visitor});setLiked(myLike===true)}else setLiked(false);
  };
  load();
 },[post]);
@@ -109,7 +110,7 @@ const toggleLike=async()=>{
  let visitor=localStorage.getItem('realdocs_visitor_id');
  if(!visitor){visitor=crypto.randomUUID();localStorage.setItem('realdocs_visitor_id',visitor)}
  setBusy(true);
- if(liked){const {error}=await supabase.from('post_likes').delete().eq('post_id',post.id).eq('visitor_id',visitor);if(!error){setLiked(false);setCounts(c=>({...c,likes:Math.max(0,c.likes-1)}))}}
+ if(liked){const {error}=await supabase.rpc('unlike_post',{p_post:post.id,p_visitor:visitor});if(!error){setLiked(false);setCounts(c=>({...c,likes:Math.max(0,c.likes-1)}))}}
  else{const {error}=await supabase.from('post_likes').insert({post_id:post.id,visitor_id:visitor});if(!error){setLiked(true);setCounts(c=>({...c,likes:c.likes+1}))}else setNotice('Could not save your like. Please try again.')}
  setBusy(false);
 };
@@ -131,32 +132,126 @@ return <div className="modal-backdrop" onClick={onClose}><div className="story-m
 function LegalPage({type,settings}){
 const privacy=type==='privacy';
 const contactEmail=settings.contact_email||CONTACT_EMAIL;
-return <div className="legal-page"><header className="legal-header page-wrap"><Brand settings={settings}/><a className="back-link" href="/">← Back to REALDOCS</a></header><main className="legal-content page-wrap"><p className="eyebrow">REALDOCS · WEBSITE INFORMATION</p><h1>{privacy?'Privacy Policy':'Terms of Service'}</h1><p className="legal-updated">Last updated: 28 November 2026</p>{privacy?<><h2>1. About this policy</h2><p>This Privacy Policy explains how REALDOCS handles information when you visit this website, contact us through the published email or WhatsApp links, or use the website's features.</p><h2>2. Information we may process</h2><p>Visitors can create a customer account using the registration page. Account details are processed by Supabase Authentication. If you contact us by email or WhatsApp, the information you include (such as your name, contact details and message) is handled by that service and by us to respond. The hosting and database providers may process basic technical information needed to operate, secure and troubleshoot the website, such as browser details, device information and server logs.</p><h2>3. How information is used</h2><p>Information may be used to respond to enquiries, operate and improve the website, protect the website and its administrator account, and maintain content and service reliability.</p><h2>4. Service providers and external links</h2><p>The website uses Supabase for database, authentication and media services, and may be hosted by Vercel. Links to services such as YouTube, Instagram, Facebook and WhatsApp are controlled by those providers and may be subject to their own privacy policies. When a YouTube video is embedded or played, YouTube may receive technical information about your visit.</p><h2>5. Cookies and authentication</h2><p>Visitors can browse public content without an account. Customer and administrator sign-in sessions are managed securely through Supabase Authentication.</p><h2>6. Sharing and retention</h2><p>REALDOCS does not intend to sell personal information. Information is retained only for as long as reasonably needed for the purposes described above, to maintain records, or to meet applicable obligations.</p><h2>7. Your choices and contact</h2><p>For questions or requests about information you have sent to REALDOCS, contact us at <a href={'mailto:'+contactEmail}>{contactEmail}</a> or <a href={'tel:+250788834961'}>{CONTACT_PHONE}</a>.</p><h2 id="analytics">8. Google Analytics and cookies</h2><p>If Google Analytics 4 is configured, REALDOCS will request your permission before loading Google Analytics. If you accept, Google may process information such as pages visited, approximate location, device and browser information, and interactions to provide website usage reports. If you reject optional analytics, the Google Analytics script will not be loaded. You can change your choice using the Cookie settings control on the website. Google processes this information under its own terms and privacy policy.</p><h2>9. Advertising and Google AdSense</h2><p>REALDOCS may display advertisements served by Google AdSense. Google and its partners may use cookies and similar technologies to show ads based on your visits to this and other websites. You can learn how Google uses information from sites that use its services at <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">policies.google.com/technologies/partner-sites</a>, and you can manage or opt out of personalised advertising at <a href="https://adssettings.google.com" target="_blank" rel="noreferrer">adssettings.google.com</a>.</p><h2>10. Changes</h2><p>This policy may be updated as the website or its services change. The latest version will be published on this page.</p></>:<><h2>1. Using this website</h2><p>By accessing REALDOCS, you agree to use the website lawfully and respectfully. Do not attempt to disrupt the website, bypass security, upload malicious material, or misuse the administrator area.</p><h2>2. Content and intellectual property</h2><p>Unless otherwise stated, website design, branding, written material and original media published by REALDOCS are protected by applicable intellectual property laws. You may share links to public pages. You must not reproduce, republish, sell or redistribute content without permission from the relevant rights holder.</p><h2>3. Third-party content and links</h2><p>Some videos, images, links or services may be provided by third parties. Those providers are responsible for their own content, availability and terms. REALDOCS does not control external websites.</p><h2>4. Information only; availability</h2><p>Content is provided for general information and documentary purposes. We aim for accuracy but do not guarantee that every item is complete, current or error-free. Website access and features may occasionally be interrupted or changed.</p><h2>5. Acceptable use</h2><p>You agree not to use this website to violate laws, infringe another person's rights, distribute harmful code, or interfere with other visitors' access.</p><h2>6. Limitation</h2><p>To the extent permitted by applicable law, REALDOCS is not responsible for losses arising from reliance on website content, third-party services, or temporary service interruptions.</p><h2>7. Changes and contact</h2><p>These terms may be updated when necessary. Questions can be sent to <a href={'mailto:'+contactEmail}>{contactEmail}</a> or <a href={'tel:+250788834961'}>{CONTACT_PHONE}</a>.</p></>}</main><footer className="legal-footer page-wrap">© {new Date().getFullYear()} REALDOCS · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></footer></div>
+return <div className="legal-page"><header className="legal-header page-wrap"><Brand settings={settings}/><a className="back-link" href="/">← Back to REALDOCS</a></header><main className="legal-content page-wrap"><p className="eyebrow">REALDOCS · WEBSITE INFORMATION</p><h1>{privacy?'Privacy Policy':'Terms of Service'}</h1><p className="legal-updated">Last updated: 28 November 2026</p>{privacy?<><h2>1. About this policy</h2><p>This Privacy Policy explains how REALDOCS handles information when you visit this website, contact us through the published email or WhatsApp links, or use the website's features.</p><h2>2. Information we may process</h2><p>Visitors can create a customer account using the registration page. Account details are processed by Supabase Authentication. If you contact us by email or WhatsApp, the information you include (such as your name, contact details and message) is handled by that service and by us to respond. The hosting and database providers may process basic technical information needed to operate, secure and troubleshoot the website, such as browser details, device information and server logs.</p><h2>3. How information is used</h2><p>Information may be used to respond to enquiries, operate and improve the website, protect the website and its administrator account, and maintain content and service reliability.</p><h2>4. Service providers and external links</h2><p>The website uses Supabase for database, authentication and media services. Cloudflare may provide website hosting, delivery and security services. These providers may process technical information needed to operate and protect the website. Links to services such as YouTube, Instagram, Facebook and WhatsApp are controlled by those providers and may be subject to their own privacy policies. When a YouTube video is embedded or played, YouTube may receive technical information about your visit.</p><h2>5. Cookies and authentication</h2><p>Visitors can browse public content without an account. Customer and administrator sign-in sessions are managed securely through Supabase Authentication.</p><h2>6. Sharing and retention</h2><p>REALDOCS does not intend to sell personal information. Information is retained only for as long as reasonably needed for the purposes described above, to maintain records, or to meet applicable obligations.</p><h2>7. Your choices and contact</h2><p>For questions or requests about information you have sent to REALDOCS, contact us at <a href={'mailto:'+contactEmail}>{contactEmail}</a> or <a href={'tel:+250788834961'}>{CONTACT_PHONE}</a>.</p><h2 id="analytics">8. Google Analytics and cookies</h2><p>REALDOCS uses first-party analytics to record website page views and visitor activity in its database. These analytics run only after you accept optional analytics. If a Google Analytics 4 measurement ID is configured, its script is also loaded only after you accept. Google may process information such as pages visited, approximate location, device and browser information, and interactions. If you reject optional analytics, neither first-party analytics tracking nor Google Analytics will run. You can change your choice at any time using the Cookie settings control on the website. Google processes information collected through its services under its own terms and privacy policy.</p><h2>9. Advertising and Google AdSense</h2><p>REALDOCS may display advertisements served by Google AdSense. Google and its partners may use cookies and similar technologies to show ads based on your visits to this and other websites. You can learn how Google uses information from sites that use its services at <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">policies.google.com/technologies/partner-sites</a>, and you can manage or opt out of personalised advertising at <a href="https://adssettings.google.com" target="_blank" rel="noreferrer">adssettings.google.com</a>.</p><h2>10. Changes</h2><p>This policy may be updated as the website or its services change. The latest version will be published on this page.</p></>:<><h2>1. Using this website</h2><p>By accessing REALDOCS, you agree to use the website lawfully and respectfully. Do not attempt to disrupt the website, bypass security, upload malicious material, or misuse the administrator area.</p><h2>2. Content and intellectual property</h2><p>Unless otherwise stated, website design, branding, written material and original media published by REALDOCS are protected by applicable intellectual property laws. You may share links to public pages. You must not reproduce, republish, sell or redistribute content without permission from the relevant rights holder.</p><h2>3. Third-party content and links</h2><p>Some videos, images, links or services may be provided by third parties. Those providers are responsible for their own content, availability and terms. REALDOCS does not control external websites.</p><h2>4. Information only; availability</h2><p>Content is provided for general information and documentary purposes. We aim for accuracy but do not guarantee that every item is complete, current or error-free. Website access and features may occasionally be interrupted or changed.</p><h2>5. Acceptable use</h2><p>You agree not to use this website to violate laws, infringe another person's rights, distribute harmful code, or interfere with other visitors' access.</p><h2>6. Limitation</h2><p>To the extent permitted by applicable law, REALDOCS is not responsible for losses arising from reliance on website content, third-party services, or temporary service interruptions.</p><h2>7. Changes and contact</h2><p>These terms may be updated when necessary. Questions can be sent to <a href={'mailto:'+contactEmail}>{contactEmail}</a> or <a href={'tel:+250788834961'}>{CONTACT_PHONE}</a>.</p></>}</main><footer className="legal-footer page-wrap">© {new Date().getFullYear()} REALDOCS · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a></footer></div>
 }
 function AnalyticsConsent(){
-  const measurementId=import.meta.env.VITE_GA_MEASUREMENT_ID;
-  const [choice,setChoice]=useState(()=>{try{return localStorage.getItem('realdocs-analytics-consent')||''}catch{return ''}});
-  const [visible,setVisible]=useState(false);
+  const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID;
+  const [choice,setChoice] = useState(()=>{
+    try { return localStorage.getItem('realdocs-analytics-consent') || ''; }
+    catch { return ''; }
+  });
+  const [visible,setVisible] = useState(false);
+
   useEffect(()=>{
-    if(!measurementId)return;
-    window['ga-disable-'+measurementId]=choice!=='accepted';
-    if(adminPath())return;
-    if(choice==='accepted'){
-      if(document.getElementById('realdocs-ga-script'))return;
-      window.dataLayer=window.dataLayer||[];
-      window.gtag=function(){window.dataLayer.push(arguments)};
+    if (measurementId) {
+      window['ga-disable-'+measurementId] = choice !== 'accepted';
+    }
+
+    const excluded = () =>
+      location.pathname.startsWith('/admin') ||
+      location.pathname.startsWith('/account');
+
+    if (choice === 'accepted' && typeof window.loadAdSense === 'function') window.loadAdSense();
+
+    if (choice !== 'accepted' || excluded()) return;
+
+    if (measurementId && !document.getElementById('realdocs-ga-script')) {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function(){window.dataLayer.push(arguments)};
       window.gtag('js',new Date());
       window.gtag('config',measurementId);
-      const script=document.createElement('script');
-      script.id='realdocs-ga-script';
-      script.async=true;
-      script.src=`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
+
+      const script = document.createElement('script');
+      script.id = 'realdocs-ga-script';
+      script.async = true;
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
       document.head.appendChild(script);
     }
+
+    const getStoredId = (storage,key) => {
+      try {
+        let value = storage.getItem(key);
+        if (!value) {
+          value = crypto.randomUUID
+            ? crypto.randomUUID()
+            : 'rd-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+          storage.setItem(key,value);
+        }
+        return value;
+      } catch {
+        return null;
+      }
+    };
+
+    const visitorId = getStoredId(localStorage,'realdocs-visitor-id');
+    const sessionId = getStoredId(sessionStorage,'realdocs-session-id');
+
+    let lastPath = '';
+    let lastHeartbeat = Date.now();
+
+    const recordEvent = (eventType) => {
+      if (excluded()) return;
+      if (eventType === 'heartbeat' && document.visibilityState !== 'visible') return;
+
+      const pagePath = location.pathname;
+
+      if (eventType === 'page_view' && pagePath === lastPath) return;
+      if (eventType === 'page_view') lastPath = pagePath;
+
+      if (!supabase || !visitorId || !sessionId) return;
+
+      supabase.from('site_analytics_events').insert({
+        visitor_id: visitorId,
+        session_id: sessionId,
+        event_type: eventType,
+        page_path: pagePath,
+        page_title: document.title || ''
+      }).then(({error}) => {
+        if (error) console.warn('REALDOCS analytics event was not saved:',error.message);
+      });
+    };
+
+    recordEvent('page_view');
+
+    const tracker = window.setInterval(()=>{
+      if (excluded()) return;
+
+      if (location.pathname !== lastPath) {
+        recordEvent('page_view');
+      }
+
+      if (Date.now() - lastHeartbeat >= 60000) {
+        recordEvent('heartbeat');
+        lastHeartbeat = Date.now();
+      }
+    },5000);
+
+    return () => window.clearInterval(tracker);
   },[choice,measurementId]);
-  if(!measurementId||adminPath())return null;
-  const save=value=>{try{localStorage.setItem('realdocs-analytics-consent',value)}catch{}setChoice(value);setVisible(false)};
-  return <>{(choice===''||visible)&&<div className="cookie-consent" role="dialog" aria-label="Cookie and analytics preferences"><div><strong>Privacy preferences</strong><p>REALDOCS uses optional Google Analytics to understand website visits and improve the site. Analytics will only load if you accept. You can change this choice later.</p><a href="/privacy#analytics">Read our Privacy Policy</a></div><div className="cookie-actions"><button onClick={()=>save('rejected')}>Reject optional</button><button className="gold-button" onClick={()=>save('accepted')}>Accept analytics</button></div></div>}{choice!==''&&!visible&&<button className="cookie-settings" onClick={()=>setVisible(true)}>Cookie settings</button>}</>
+
+  if (adminPath() || location.pathname.startsWith('/account')) return null;
+
+  const save = value => {
+    try { localStorage.setItem('realdocs-analytics-consent',value); }
+    catch {}
+    setChoice(value);
+    setVisible(false);
+  };
+
+  return <>
+    {(choice === '' || visible) && <div className="cookie-consent" role="dialog" aria-label="Cookie and analytics preferences">
+      <div>
+        <strong>Privacy preferences</strong>
+        <p>REALDOCS uses optional analytics and advertising cookies to understand website visits, improve the site and show ads (Google AdSense). They only run if you accept. You can change this choice later.</p>
+        <a href="/privacy#analytics">Read our Privacy Policy</a>
+      </div>
+      <div className="cookie-actions">
+        <button onClick={()=>save('rejected')}>Reject optional</button>
+        <button className="gold-button" onClick={()=>save('accepted')}>Accept analytics &amp; ads</button>
+      </div>
+    </div>}
+    {choice !== '' && !visible && <button className="cookie-settings" onClick={()=>setVisible(true)}>Cookie settings</button>}
+  </>;
 }
 
 let deepLinkDone=false;function PublicSite({posts,settings,loading}){const[category,setCategory]=useState('All'),[search,setSearch]=useState(''),[selected,setSelected]=useState(null);useEffect(()=>{if(loading||deepLinkDone)return;const id=new URLSearchParams(location.search).get('post');if(!id)return;deepLinkDone=true;const found=posts.find(x=>String(x.id)===id);if(found)setSelected(found)},[loading,posts]);
@@ -167,9 +262,9 @@ return <><Header settings={settings}/><section className="hero" id="home" style=
 
 function NotFound(){
  return <main className="admin-page"><section className="admin-card" aria-labelledby="not-found-title">
- <p className="eyebrow">REALDOCS · 404</p><h1 id="not-found-title">Page ntiyabonetse</h1>
- <p>Urupapuro ushaka ntiruriho cyangwa link wayikoresheje si yo.</p>
- <a className="gold-button" href="/">Subira kuri REALDOCS <ArrowRight size={16}/></a>
+ <p className="eyebrow">REALDOCS · 404</p><h1 id="not-found-title">Page Not Found</h1>
+ <p>The page you are looking for does not exist or may have been moved.</p>
+ <a className="gold-button" href="/">Back to REALDOCS <ArrowRight size={16}/></a>
  </section></main>
 }
 
@@ -203,7 +298,6 @@ useEffect(() => {
       setMessage(`Admin verification error: ${error.message}`);
       setIsAdmin(false);
     } else {
-      console.log('REALDOCS ADMIN CHECK:', data);
       setIsAdmin(!!data);
     }
 
@@ -256,9 +350,9 @@ useEffect(() => {
 const loadStats = async () => {
  if(!supabase)return;setStatsLoading(true);
  const [{count:views},{count:likes},{count:comments},{data:commentRows}]=await Promise.all([
-  supabase.from('post_views').select('*',{count:'exact',head:true}),
-  supabase.from('post_likes').select('*',{count:'exact',head:true}),
-  supabase.from('post_comments').select('*',{count:'exact',head:true}),
+  supabase.from('post_views').select('id',{count:'exact',head:true}),
+  supabase.from('post_likes').select('id',{count:'exact',head:true}),
+  supabase.from('post_comments').select('id',{count:'exact',head:true}),
   supabase.from('post_comments').select('id,display_name,body,created_at,posts(title)').order('created_at',{ascending:false}).limit(100)
  ]);
  setStats({views:views||0,likes:likes||0,comments:comments||0,commentRows:commentRows||[]});setStatsLoading(false);
@@ -362,7 +456,7 @@ setBusy(false)};
 if(!hasSupabase)return <div className="admin-page"><div className="admin-card"><Brand settings={settings}/><h1>Connect the database</h1><p>Complete the Supabase setup described in README-KINYARWANDA.txt before using the admin login.</p><a className="gold-button" href="/">Back to website</a></div></div>;
 if(authLoading)return <div className="admin-page"><div className="admin-card">Checking administrator access...</div></div>;
 if(recoveryMode){
- if(!session?.user||!isAdmin)return <div className="admin-page"><div className="admin-card"><Brand settings={settings}/><h1>Admin verification required</h1><p>This recovery session is not linked to the REALDOCS administrator account. Request a new reset link using the administrator email.</p>{message&&<p className="form-message">{message}</p>}<a className="back-link" href="/admin">← Back to Admin login</a></div></div>;
+ if(!session?.user||!isAdmin)return <div className="admin-page"><div className="admin-card"><Brand settings={settings}/><h1>Admin verification required</h1><p>This recovery session is not linked to the REALDOCS administrator account. Request a new reset link using the administrator email.</p>{message&&<p className="form-message">{message}</p>}<a className="back-link" href="/admin">← Back to Admin login</a></div></div>;
  return <div className="admin-page"><form className="admin-card" onSubmit={updateAdminPassword}><Brand settings={settings}/><p className="eyebrow">REALDOCS · ADMIN SECURITY</p><h1>Create a new password</h1><p>Choose a new password for your administrator account.</p><label>New password<input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} minLength={8} required autoComplete="new-password"/></label><label>Confirm new password<input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={8} required autoComplete="new-password"/></label><button className="gold-button" disabled={busy}>{busy?'Updating password...':'Save new password'} <Save size={16}/></button>{message&&<p className="form-message">{message}</p>}</form></div>;
 }
 
@@ -446,13 +540,13 @@ if (!isAdmin) {
 }
 
 return <div className="admin-page"><div className="admin-shell">
-<header className="admin-top"><Brand settings={settings}/><span><LayoutDashboard size={17}/> Admin dashboard</span><button className="outline-button" onClick={()=>supabase.auth.signOut()}><LogOut size={15}/> Sign out</button></header><div className="admin-heading"><div><p className="eyebrow">SINGLE ADMIN CONTROL ROOM</p><h1>Manage REALDOCS</h1><p>Edit your stories and every main website section here.</p></div><span className="admin-count">{posts.length} stories</span></div><div className="admin-tabs"><button className={tab==='posts'?'selected':''} onClick={()=>setTab('posts')}><FileText/> Stories & videos</button><button className={tab==='stats'?'selected':''} onClick={()=>setTab('stats')}><LayoutDashboard/> Statistics</button><button className={tab==='customers'?'selected':''} onClick={()=>setTab('customers')}><Users/> Customers</button><button className={tab==='followers'?'selected':''} onClick={()=>setTab('followers')}><UsersRound/> Social followers</button><button className={tab==='settings'?'selected':''} onClick={()=>setTab('settings')}><Settings/> Website settings</button></div>{tab==='customers'?<section className="stats-section"><div className="stats-heading"><div><h2>Customer directory</h2><p>People who created an account on REALDOCS.</p></div><button className="outline-button" onClick={loadCustomers}><RefreshCw size={15}/> Refresh</button></div><div className="stats-cards"><div className="stats-card"><Users/><strong>{customers.length}</strong><span>Registered customers</span></div><div className="stats-card"><UserRound/><strong>{customers.filter(c=>c.email).length}</strong><span>Accounts with email</span></div></div>{customersLoading?<p>Loading customer accounts...</p>:<div className="customer-directory">{customers.map(c=><article className="customer-row" key={c.user_id}><div className="customer-avatar"><UserRound/></div><div className="customer-details"><strong>{c.full_name||'REALDOCS Customer'}</strong><span>{c.email||'Email unavailable'}</span><small>Joined {dateText(c.created_at)} · {c.saved_count||0} saved stories</small></div><span className="customer-status">Registered</span></article>)}{!customers.length&&<p>No customer accounts found yet. New registrations will appear here after the customer-account SQL setup has been run.</p>}</div>}</section>:tab==='followers'?<section className="stats-section"><div className="stats-heading"><div><h2>Social media followers</h2><p>Keep a dated record of followers for each REALDOCS social account.</p></div><button className="outline-button" onClick={loadFollowers}><RefreshCw size={15}/> Refresh</button></div><div className="social-follower-grid">{[
+<header className="admin-top"><Brand settings={settings}/><span><LayoutDashboard size={17}/> Admin dashboard</span><button className="outline-button" onClick={()=>supabase.auth.signOut()}><LogOut size={15}/> Sign out</button></header><div className="admin-heading"><div><p className="eyebrow">SINGLE ADMIN CONTROL ROOM</p><h1>Manage REALDOCS</h1><p>Edit your stories and every main website section here.</p></div><span className="admin-count">{posts.length} stories</span></div><div className="admin-tabs"><button className={tab==='posts'?'selected':''} onClick={()=>setTab('posts')}><FileText/> Stories & videos</button><button className={tab==='stats'?'selected':''} onClick={()=>setTab('stats')}><LayoutDashboard/> REALDOCS STUDIO</button><button className={tab==='customers'?'selected':''} onClick={()=>setTab('customers')}><Users/> Customers</button><button className={tab==='followers'?'selected':''} onClick={()=>setTab('followers')}><UsersRound/> Social followers</button><button className={tab==='settings'?'selected':''} onClick={()=>setTab('settings')}><Settings/> Website settings</button></div>{tab==='customers'?<section className="stats-section"><div className="stats-heading"><div><h2>Customer directory</h2><p>People who created an account on REALDOCS.</p></div><button className="outline-button" onClick={loadCustomers}><RefreshCw size={15}/> Refresh</button></div><div className="stats-cards"><div className="stats-card"><Users/><strong>{customers.length}</strong><span>Registered customers</span></div><div className="stats-card"><UserRound/><strong>{customers.filter(c=>c.email).length}</strong><span>Accounts with email</span></div></div>{customersLoading?<p>Loading customer accounts...</p>:<div className="customer-directory">{customers.map(c=><article className="customer-row" key={c.user_id}><div className="customer-avatar"><UserRound/></div><div className="customer-details"><strong>{c.full_name||'REALDOCS Customer'}</strong><span>{c.email||'Email unavailable'}</span><small>Joined {dateText(c.created_at)} · {c.saved_count||0} saved stories</small></div><span className="customer-status">Registered</span></article>)}{!customers.length&&<p>No customer accounts found yet. New registrations will appear here after the customer-account SQL setup has been run.</p>}</div>}</section>:tab==='followers'?<section className="stats-section"><div className="stats-heading"><div><h2>Social media followers</h2><p>Keep a dated record of followers for each REALDOCS social account.</p></div><button className="outline-button" onClick={loadFollowers}><RefreshCw size={15}/> Refresh</button></div><div className="social-follower-grid">{[
 {platform:'TikTok',url:site.tiktok_url||'https://www.tiktok.com/@azgodj?_r=1&_t=ZS-9CA8lDYo71A'},
 {platform:'Instagram',url:site.instagram_url||'https://www.instagram.com/nzabarankize_jean?gwpx=OGVwajBjdHV4ZGps'},
 {platform:'Facebook',url:site.facebook_url||'https://www.facebook.com/share/1AQH3BDYcY/'},
 {platform:'X',url:site.x_url||'https://x.com/iwacu_tv49213'},
 {platform:'YouTube',url:site.youtube_url||'https://www.youtube.com/@Realdocs12'}
-].map(({platform,url})=>{const latest=followers.find(f=>f.platform===platform);return <article className="social-follower-card" key={platform}><span>{platform}</span><strong>{latest?Number(latest.follower_count).toLocaleString():'—'}</strong><small>{latest?`Latest update · ${dateText(latest.captured_at)}`:'No count recorded yet'}</small><a href={url} target="_blank" rel="noreferrer">Open {platform} profile <ExternalLink size={13}/></a></article>})}</div><form className="admin-form follower-form" onSubmit={saveFollower}><h3><TrendingUp/> Record follower count</h3><p>Enter the current number shown on the social platform. REALDOCS cannot fetch private platform analytics automatically without each platform's official API access.</p><div className="settings-grid"><label>Platform<select value={followerForm.platform} onChange={e=>setFollowerForm({...followerForm,platform:e.target.value})}>{['TikTok','Instagram','Facebook','X','YouTube'].map(x=><option key={x}>{x}</option>)}</select></label><label>Account name<input value={followerForm.account_name} onChange={e=>setFollowerForm({...followerForm,account_name:e.target.value})} placeholder="@realdocs" required/></label><label>Follower count<input type="number" min="0" step="1" value={followerForm.follower_count} onChange={e=>setFollowerForm({...followerForm,follower_count:e.target.value})} required/></label><label>Profile URL<input type="url" value={followerForm.profile_url} onChange={e=>setFollowerForm({...followerForm,profile_url:e.target.value})} placeholder="https://..."/></label><label className="wide">Notes<input value={followerForm.notes} onChange={e=>setFollowerForm({...followerForm,notes:e.target.value})} placeholder="Optional note"/></label></div><button className="gold-button" disabled={busy}>{busy?'Saving...':'Save follower update'} <Save size={16}/></button>{message&&<p className="form-message">{message}</p>}</form><div className="stats-comments"><h3>Follower history</h3>{followersLoading?<p>Loading follower records...</p>:followers.map(f=><article className="stats-comment follower-history-row" key={f.id}><strong>{f.platform} · {f.account_name}</strong><span>{Number(f.follower_count).toLocaleString()} followers</span>{f.profile_url&&<a href={f.profile_url} target="_blank" rel="noreferrer">Open profile <ExternalLink size={13}/></a>}{f.notes&&<p>{f.notes}</p>}<small>{dateText(f.captured_at)}</small><button className="danger-text" onClick={()=>deleteFollower(f.id)}>Delete record</button></article>)}{!followersLoading&&!followers.length&&<p>No follower records yet. Add the first count above.</p>}</div></section>:tab==='stats'?<section className="stats-section"><div className="stats-heading"><div><h2>Website activity</h2><p>Views, likes, and comments across your website.</p></div><button className="outline-button" onClick={loadStats}>Refresh</button></div>{statsLoading?<p>Loading statistics...</p>:<div className="stats-cards"><div className="stats-card"><Eye/><strong>{stats.views}</strong><span>Views</span></div><div className="stats-card"><span>♥</span><strong>{stats.likes}</strong><span>Likes</span></div><div className="stats-card"><MessageCircle/><strong>{stats.comments}</strong><span>Comments</span></div></div>}<div className="stats-comments"><h3>Recent comments</h3>{stats.commentRows.map(c=><article className="stats-comment" key={c.id}><strong>{c.display_name}</strong><span>{c.posts?.title||'Story'}</span><p>{c.body}</p><small>{dateText(c.created_at)}</small></article>)}{!statsLoading&&!stats.commentRows.length&&<p>No comments available.</p>}</div></section>:tab==='posts'?<div className="admin-grid"><form className="admin-form" onSubmit={savePost}><h2>{editing?'Edit story':'Add a new story'}</h2><label>Story title<input value={form.title} onChange={e=>setForm({...form,title:e.target.value})} required/></label><label>Category<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{[...cats.filter(c=>c!=='All'),...(form.category&&!cats.some(c=>c.toLowerCase()===form.category.toLowerCase())?[form.category]:[])].map(c=><option key={c}>{c}</option>)}</select></label><label>Description / Short summary<textarea rows="3" value={form.excerpt} onChange={e=>setForm({...form,excerpt:e.target.value})} placeholder="Write a short summary for the homepage..."/></label><label>Full story / Article content<textarea className="full-story-input" rows="12" value={form.content} onChange={e=>setForm({...form,content:e.target.value})} placeholder="Write the complete story here. Use a blank line between paragraphs..." /></label><label>Thumbnail image URL<input value={form.image_url} onChange={e=>setForm({...form,image_url:e.target.value})} placeholder="https://..."/></label><label className="upload-control"><Upload size={16}/>{uploading?'Uploading image...':'Upload image from computer'}<input type="file" accept="image/*" onChange={upload}/></label>{form.image_url&&<img className="image-preview" src={form.image_url} alt="Thumbnail preview"/>}<label>YouTube video URL<input value={form.video_url} onChange={e=>setForm({...form,video_url:e.target.value})} placeholder="https://youtu.be/..."/></label><label className="check-label"><input type="checkbox" checked={form.featured} onChange={e=>setForm({...form,featured:e.target.checked})}/> Feature on homepage</label><button className="gold-button" disabled={busy}>{busy?'Saving...':editing?'Update story':'Publish story'} <Save size={16}/></button>{editing&&<button type="button" className="cancel-button" onClick={()=>{setEditing(null);
+].map(({platform,url})=>{const latest=followers.find(f=>f.platform===platform);return <article className="social-follower-card" key={platform}><span>{platform}</span><strong>{latest?Number(latest.follower_count).toLocaleString():'—'}</strong><small>{latest?`Latest update · ${dateText(latest.captured_at)}`:'No count recorded yet'}</small><a href={url} target="_blank" rel="noreferrer">Open {platform} profile <ExternalLink size={13}/></a></article>})}</div><form className="admin-form follower-form" onSubmit={saveFollower}><h3><TrendingUp/> Record follower count</h3><p>Enter the current number shown on the social platform. REALDOCS cannot fetch private platform analytics automatically without each platform's official API access.</p><div className="settings-grid"><label>Platform<select value={followerForm.platform} onChange={e=>setFollowerForm({...followerForm,platform:e.target.value})}>{['TikTok','Instagram','Facebook','X','YouTube'].map(x=><option key={x}>{x}</option>)}</select></label><label>Account name<input value={followerForm.account_name} onChange={e=>setFollowerForm({...followerForm,account_name:e.target.value})} placeholder="@realdocs" required/></label><label>Follower count<input type="number" min="0" step="1" value={followerForm.follower_count} onChange={e=>setFollowerForm({...followerForm,follower_count:e.target.value})} required/></label><label>Profile URL<input type="url" value={followerForm.profile_url} onChange={e=>setFollowerForm({...followerForm,profile_url:e.target.value})} placeholder="https://..."/></label><label className="wide">Notes<input value={followerForm.notes} onChange={e=>setFollowerForm({...followerForm,notes:e.target.value})} placeholder="Optional note"/></label></div><button className="gold-button" disabled={busy}>{busy?'Saving...':'Save follower update'} <Save size={16}/></button>{message&&<p className="form-message">{message}</p>}</form><div className="stats-comments"><h3>Follower history</h3>{followersLoading?<p>Loading follower records...</p>:followers.map(f=><article className="stats-comment follower-history-row" key={f.id}><strong>{f.platform} · {f.account_name}</strong><span>{Number(f.follower_count).toLocaleString()} followers</span>{f.profile_url&&<a href={f.profile_url} target="_blank" rel="noreferrer">Open profile <ExternalLink size={13}/></a>}{f.notes&&<p>{f.notes}</p>}<small>{dateText(f.captured_at)}</small><button className="danger-text" onClick={()=>deleteFollower(f.id)}>Delete record</button></article>)}{!followersLoading&&!followers.length&&<p>No follower records yet. Add the first count above.</p>}</div></section>:tab==='stats'?<StudioStatistics posts={posts}/>:tab==='posts'?<div className="admin-grid"><form className="admin-form" onSubmit={savePost}><h2>{editing?'Edit story':'Add a new story'}</h2><label>Story title<input value={form.title} onChange={e=>setForm({...form,title:e.target.value})} required/></label><label>Category<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{[...cats.filter(c=>c!=='All'),...(form.category&&!cats.some(c=>c.toLowerCase()===form.category.toLowerCase())?[form.category]:[])].map(c=><option key={c}>{c}</option>)}</select></label><label>Description / Short summary<textarea rows="3" value={form.excerpt} onChange={e=>setForm({...form,excerpt:e.target.value})} placeholder="Write a short summary for the homepage..."/></label><label>Full story / Article content<textarea className="full-story-input" rows="12" value={form.content} onChange={e=>setForm({...form,content:e.target.value})} placeholder="Write the complete story here. Use a blank line between paragraphs..." /></label><label>Thumbnail image URL<input value={form.image_url} onChange={e=>setForm({...form,image_url:e.target.value})} placeholder="https://..."/></label><label className="upload-control"><Upload size={16}/>{uploading?'Uploading image...':'Upload image from computer'}<input type="file" accept="image/*" onChange={upload}/></label>{form.image_url&&<img className="image-preview" src={form.image_url} alt="Thumbnail preview"/>}<label>YouTube video URL<input value={form.video_url} onChange={e=>setForm({...form,video_url:e.target.value})} placeholder="https://youtu.be/..."/></label><label className="check-label"><input type="checkbox" checked={form.featured} onChange={e=>setForm({...form,featured:e.target.checked})}/> Feature on homepage</label><button className="gold-button" disabled={busy}>{busy?'Saving...':editing?'Update story':'Publish story'} <Save size={16}/></button>{editing&&<button type="button" className="cancel-button" onClick={()=>{setEditing(null);
 setForm(blank)}}>Cancel editing</button>}{message&&<p className="form-message">{message}</p>}</form><div className="admin-list"><h2>All stories</h2>{posts.map(p=><div className="admin-post" key={p.id}><img src={p.image_url} alt=""/><div><strong>{p.title}</strong><span>{p.category}{p.featured?' · Featured':''}</span></div><button onClick={()=>{setEditing(p.id);
 setForm({title:p.title,category:p.category,excerpt:p.excerpt||'',content:p.content||'',image_url:p.image_url||'',video_url:p.video_url||'',featured:!!p.featured});
 window.scrollTo({top:0,behavior:'smooth'})}} aria-label="Edit"><Pencil size={16}/></button><button onClick={()=>remove(p.id)} aria-label="Delete"><Trash2 size={16}/></button></div>)}</div></div>:<form className="settings-form" onSubmit={updateSite}><h2><Globe/> General website content</h2><div className="settings-grid"><label>Website name<input value={site.site_name||''} onChange={e=>setSite({...site,site_name:e.target.value})}/></label><label>Logo text<input value={site.logo_text||''} onChange={e=>setSite({...site,logo_text:e.target.value})}/></label><label>Hero small heading<input value={site.hero_eyebrow||''} onChange={e=>setSite({...site,hero_eyebrow:e.target.value})}/></label><label>Homepage main title<input value={site.hero_title||''} onChange={e=>setSite({...site,hero_title:e.target.value})}/></label><label className="wide">Homepage description<textarea rows="3" value={site.hero_description||''} onChange={e=>setSite({...site,hero_description:e.target.value})}/></label><label className="wide">About REALDOCS SPORT<textarea rows="3" value={site.about_text||''} onChange={e=>setSite({...site,about_text:e.target.value})}/></label><label>YouTube URL<input value={site.youtube_url||''} onChange={e=>setSite({...site,youtube_url:e.target.value})}/></label><label>Instagram URL<input value={site.instagram_url||''} onChange={e=>setSite({...site,instagram_url:e.target.value})}/></label><label>Facebook URL<input value={site.facebook_url||''} onChange={e=>setSite({...site,facebook_url:e.target.value})}/></label><label>TikTok URL<input value={site.tiktok_url||''} onChange={e=>setSite({...site,tiktok_url:e.target.value})}/></label><label>X (Twitter) URL<input value={site.x_url||''} onChange={e=>setSite({...site,x_url:e.target.value})}/></label><label>Contact email<input type="email" value={site.contact_email||''} onChange={e=>setSite({...site,contact_email:e.target.value})}/></label></div><button className="gold-button" disabled={busy}>{busy?'Saving...':'Save all website settings'} <Save size={16}/></button>{message&&<p className="form-message">{message}</p>}</form>}</div></div>}
@@ -476,7 +570,7 @@ function CustomerAccount({posts,settings}){
  if(loading)return <div className="admin-page"><div className="admin-card">Checking your account...</div></div>;
  return <main className="admin-page customer-page"><section className="admin-card customer-card"><Brand settings={settings}/><p className="eyebrow">REALDOCS · CUSTOMER ACCOUNT</p>
  {session? <><h1>Welcome{session.user.user_metadata?.full_name?' '+session.user.user_metadata.full_name:''}!</h1><p>Your REALDOCS account. Save stories here and read them later.</p><div className="customer-email">{session.user.email}</div><h2><Bookmark size={19}/> Saved stories ({saved.length})</h2><div className="saved-list">{saved.map(post=><article className="saved-story" key={post.id}>{post.image_url&&<img src={post.image_url} alt=""/>}<div><strong>{post.title}</strong><p>{post.category}</p><a href="/" onClick={()=>{}}>Back to homepage to explore stories</a></div><button type="button" onClick={()=>removeSaved(post.id)}>Remove</button></article>)}{!saved.length&&<p>You have no saved stories yet. Explore the homepage and save stories you want to read later.</p>}</div><button className="gold-button" onClick={()=>supabase.auth.signOut()}>Sign out <LogOut size={16}/></button></>:<><h1>{mode==='signup'?'Create your account':'Sign in to your account'}</h1><p>Create a REALDOCS account to save your favorite stories and access them anytime.</p><form className="customer-form" onSubmit={submit}>{mode==='signup'&&<label>Full name<input value={name} onChange={e=>setName(e.target.value)} required autoComplete="name"/></label>}<label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} autoComplete={mode==='signup'?'new-password':'current-password'}/></label><button className="gold-button" disabled={busy}>{busy?'Please wait...':mode==='signup'?'Create Account':'Login'} <ArrowRight size={16}/></button></form><button className="account-switch" onClick={()=>{setMode(mode==='signup'?'login':'signup');setMessage('')}}>{mode==='signup'?'Already have an account? Sign in':"Don't have an account? Create one"}</button></>}
- {message&&<p className="form-message">{message}</p>}<a className="back-link" href="/">← Back to REALDOCS</a></section></main>
+ {message&&<p className="form-message">{message}</p>}<a className="back-link" href="/">← Back to REALDOCS</a></section></main>
 }
 
 export default function App(){const[posts,setPosts]=useState(demoPosts),[settings,setSettings]=useState(defaultSettings),[loading,setLoading]=useState(hasSupabase);
@@ -496,3 +590,6 @@ if(location.pathname==='/account')return <CustomerAccount posts={posts} settings
 if(adminPath()||hasPasswordRecoveryCallback())return <Admin posts={posts} settings={settings} refresh={refresh} saveSettings={saveSettings}/>;
 if(location.pathname!=='/')return <NotFound/>;
 return <><PublicSite posts={posts} settings={settings} loading={loading}/><AnalyticsConsent/></>}
+
+
+

@@ -1,0 +1,11 @@
+﻿import FootballLeaguesMenu from "./components/FootballLeaguesMenu";
+
+function App() {
+  return (
+    <div style={{ padding: "40px" }}>
+      <FootballLeaguesMenu />
+    </div>
+  );
+}
+
+export default App;

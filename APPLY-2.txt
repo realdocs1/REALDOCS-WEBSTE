@@ -1,0 +1,4 @@
+ORDER MATTERS:
+1. Supabase > SQL Editor > paste supabase\security-fixes.sql > Run (must say Success)
+2. Extract this zip over the project, npm run build, npm run dev, test like/unlike on a story
+3. git add -A ; git commit -m "Security: likes/views, consent" ; git push
