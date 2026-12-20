@@ -1,11 +1,25 @@
+# dependencies / build
 node_modules
 dist
+.wrangler
+
+# secrets (NEVER commit)
 .env
-.DS_Store
 .env.*
 !.env.example
+.dev.vars
+
+# OS / logs
+.DS_Store
+Thumbs.db
+*.log
+
+# backups, archives and temp files
 src/*.backup*
 src/*.jsx.backup*
 src/*.css.backup*
 src/*.js.backup*
 REALDOCS-BACKUP-*/
+REALDOCS-ARCHIVE/
+extract.txt
+project-check.zip

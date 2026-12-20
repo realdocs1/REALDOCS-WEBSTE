@@ -19,8 +19,13 @@ grant select (id, post_id, created_at) on public.post_likes to anon, authenticat
 revoke select on public.post_views from anon, authenticated;
 grant select (id, post_id, created_at) on public.post_views to anon, authenticated;
 
--- 3) Safe helper functions (they only answer for the visitor id you pass in)
-create or replace function public.has_liked(p_post uuid, p_visitor uuid)
+-- 3) Safe helper functions (they only answer for the visitor id you pass in).
+-- Parameters are text and columns are compared as text, so this works whether
+-- your post_id / visitor_id columns are uuid or bigint.
+drop function if exists public.has_liked(text, text);
+drop function if exists public.unlike_post(text, text);
+
+create or replace function public.has_liked(p_post text, p_visitor text)
 returns boolean
 language sql
 security definer
@@ -29,24 +34,24 @@ stable
 as $$
   select exists (
     select 1 from public.post_likes
-    where post_id = p_post and visitor_id = p_visitor
+    where post_id::text = p_post and visitor_id::text = p_visitor
   );
 $$;
 
-create or replace function public.unlike_post(p_post uuid, p_visitor uuid)
+create or replace function public.unlike_post(p_post text, p_visitor text)
 returns void
 language sql
 security definer
 set search_path = ''
 as $$
   delete from public.post_likes
-  where post_id = p_post and visitor_id = p_visitor;
+  where post_id::text = p_post and visitor_id::text = p_visitor;
 $$;
 
-revoke all on function public.has_liked(uuid, uuid) from public;
-revoke all on function public.unlike_post(uuid, uuid) from public;
-grant execute on function public.has_liked(uuid, uuid) to anon, authenticated;
-grant execute on function public.unlike_post(uuid, uuid) to anon, authenticated;
+revoke all on function public.has_liked(text, text) from public;
+revoke all on function public.unlike_post(text, text) from public;
+grant execute on function public.has_liked(text, text) to anon, authenticated;
+grant execute on function public.unlike_post(text, text) to anon, authenticated;
 
 -- ROLLBACK (only if something breaks):
 --   grant select on public.post_likes, public.post_views to anon, authenticated;

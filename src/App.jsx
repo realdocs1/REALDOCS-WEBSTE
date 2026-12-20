@@ -101,7 +101,7 @@ useEffect(()=>{
    supabase.from('post_comments').select('id,display_name,body,created_at').eq('post_id',post.id).order('created_at',{ascending:false}).limit(100)
   ]);
   setCounts({views:views||0,likes:likes||0});setComments(cs||[]);
-  if(visitor){const {data:myLike}=await supabase.rpc('has_liked',{p_post:post.id,p_visitor:visitor});setLiked(myLike===true)}else setLiked(false);
+  if(visitor){const {data:myLike}=await supabase.rpc('has_liked',{p_post:String(post.id),p_visitor:String(visitor)});setLiked(myLike===true)}else setLiked(false);
  };
  load();
 },[post]);
@@ -110,7 +110,7 @@ const toggleLike=async()=>{
  let visitor=localStorage.getItem('realdocs_visitor_id');
  if(!visitor){visitor=crypto.randomUUID();localStorage.setItem('realdocs_visitor_id',visitor)}
  setBusy(true);
- if(liked){const {error}=await supabase.rpc('unlike_post',{p_post:post.id,p_visitor:visitor});if(!error){setLiked(false);setCounts(c=>({...c,likes:Math.max(0,c.likes-1)}))}}
+ if(liked){const {error}=await supabase.rpc('unlike_post',{p_post:String(post.id),p_visitor:String(visitor)});if(!error){setLiked(false);setCounts(c=>({...c,likes:Math.max(0,c.likes-1)}))}}
  else{const {error}=await supabase.from('post_likes').insert({post_id:post.id,visitor_id:visitor});if(!error){setLiked(true);setCounts(c=>({...c,likes:c.likes+1}))}else setNotice('Could not save your like. Please try again.')}
  setBusy(false);
 };

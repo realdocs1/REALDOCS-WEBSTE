@@ -1,0 +1,6 @@
+HOW TO APPLY (PowerShell, inside C:\Users\DELL\Documents\GitHub\REALDOCS-WEBSTE)
+1. Extract this zip over the project (say Yes to replace).
+2. npm install
+3. npm run build
+4. .\organize.ps1          (preview)   then   .\organize.ps1 -Apply
+5. git add -A ; git commit -m "Studio fixes, consent for ads, cleanup" ; git push
